@@ -22,10 +22,22 @@ function validateUpdate(value: unknown): MovieUpdate | string {
   if (watchedOn && !/^\d{4}-\d{2}-\d{2}$/.test(watchedOn)) return "观影日期格式无效。 / Invalid viewing date.";
   if (shortReview.length > 500) return "短评不能超过 500 字。 / Short reviews cannot exceed 500 characters.";
   if (longReview.length > 20000) return "长评不能超过 20000 字。 / Full reviews cannot exceed 20,000 characters.";
-  if (status === "published" && rating === null) return "发布前请填写 1 到 10 分的个人评分。 / Add a rating from 1 to 10 before publishing.";
+  if (status === "published" && rating === null) return "发布前请填写 1 到 10 分的评分。 / Add a rating from 1 to 10 before publishing.";
   if (status === "published" && !shortReview && !longReview) return "发布前请至少填写短评或长评。 / Add a short or full review before publishing.";
 
-  return { rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
+  const {action,revision,overview,posterPath,stills,editorial}=body as Partial<MovieUpdate>;
+  if (!action || !["publish","auto","save","withdraw"].includes(action) || (action==="publish")!==(status==="published")
+      || typeof revision!=="number" || !Number.isSafeInteger(revision) || typeof overview!=="string" || overview.length>6000
+      || !editorial || typeof editorial.ai!=="boolean" || typeof editorial.suggested!=="boolean"
+      || typeof editorial.background!=="string" || editorial.background.length>6000
+      || typeof editorial.sources!=="string" || editorial.sources.length>4000)
+    return "请检查编辑内容 / Invalid editorial fields";
+  const valid=(src:unknown)=>typeof src==="string" && src.length<200 && /^(https:\/\/image\.tmdb\.org\/t\/p\/w780|\/film-stills)\/[\w-]+\.(jpg|png|webp)$/.test(src);
+  if ((posterPath!==null && (typeof posterPath!=="string" || !/^\/[\w-]+\.(jpg|png|webp)$/.test(posterPath)))
+    || !Array.isArray(stills) || stills.length>3 || !stills.every(valid)
+    || (editorial.illustration!=="" && !valid(editorial.illustration))) return "请检查图片地址 / Invalid images";
+  const {background,sources,ai,suggested,illustration}=editorial;
+  return { action,revision,overview,posterPath,stills,editorial:{background,sources,ai,suggested,illustration},rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -36,7 +48,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const update = validateUpdate(await request.json().catch(() => null));
   if (typeof update === "string") return NextResponse.json({ error: update }, { status: 400 });
   const changed = await updateMovie(id, update);
-  return changed ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "没有找到这部电影。 / Film not found." }, { status: 404 });
+  return changed ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "记录已更改，请复制未保存内容后刷新 / Conflict. Copy changes before reloading." }, { status: 409 });
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {

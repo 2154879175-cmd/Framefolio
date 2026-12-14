@@ -1,92 +1,133 @@
 "use client";
+import {useState,useRef,useEffect} from "react";
+import type {Copy,StudioMovie,MovieUpdate} from "@/lib/types";
+import {cached} from "@/lib/media";
+import frames from "@/data/archive/stills.json";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Eye, Loader2, Save } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { DeleteMovieButton } from "@/components/admin/delete-movie-button";
-import type { Movie } from "@/lib/types";
+export function EditMovieForm({movie:m}:{movie:StudioMovie}){
+  const {rating,watchedOn,shortReview,longReview,containsSpoilers,overview,posterPath,stills,editorial}=m;
+  const original={rating,watchedOn,shortReview,longReview,containsSpoilers,overview,posterPath,stills,editorial};
+  const [copy,set]=useState<Copy>(m.draft??original);
+  const [message,report]=useState(m.draft?"已载入修订稿 / Draft loaded":"准备就绪 / Ready");
+  const [busy,lock]=useState(false);
+  const [preview,show]=useState(0);
+  const [gallery,load]=useState<{posters:string[];stills:string[]}>({posters:[],stills:[]});
+  const [notice,notify]=useState("");
+  const [target,select]=useState("0");
+  const rev=useRef(m.revision), dirty=useRef(false), saving=useRef(false);
+  const api="/api/admin/movies/"+m.id;
+  const info=copy.editorial;
+  const words=(copy.shortReview+copy.longReview).replace(/\s/g,"").length;
+  const fallback=(frames as Record<string,{path:string}[]>)[String(m.tmdbId)]?.map(f=>f.path)??[];
+  const strip=copy.stills.length?copy.stills:fallback;
 
-export function EditMovieForm({ movie }: { movie: Movie }) {
-  const router = useRouter();
-  const [rating, setRating] = useState(movie.rating?.toFixed(1) ?? "");
-  const [watchedOn, setWatchedOn] = useState(movie.watchedOn ?? "");
-  const [shortReview, setShortReview] = useState(movie.shortReview);
-  const [longReview, setLongReview] = useState(movie.longReview);
-  const [containsSpoilers, setContainsSpoilers] = useState(movie.containsSpoilers);
-  const [saving, setSaving] = useState<"draft" | "published" | null>(null);
-
-  async function save(status: "draft" | "published") {
-    setSaving(status);
-    try {
-      const response = await fetch(`/api/admin/movies/${movie.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          rating: rating ? Number(rating) : null,
-          watchedOn: watchedOn || null,
-          shortReview,
-          longReview,
-          containsSpoilers,
-          status,
-        }),
-      });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error || "保存失败，请稍后重试。 / Could not save. Please retry.");
-      toast.success(status === "published" ? "影评已发布 / Review published" : "草稿已保存 / Draft saved");
-      router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "保存失败，请稍后重试。 / Could not save. Please retry.");
-    } finally {
-      setSaving(null);
-    }
+  function change(patch:Partial<Copy>){
+    dirty.current=true;
+    set({...copy,...patch});
+    report("等待保存 / Unsaved");
   }
-
-  return (
-    <div className="space-y-7">
-      <div className="grid gap-5 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-sm text-zinc-300">我的评分 / My rating</span>
-          <span className="ml-2 text-xs text-zinc-600">1.0–10.0 分 / points</span>
-          <Input type="number" min={1} max={10} step={0.1} value={rating} onChange={(event) => setRating(event.target.value)} className="mt-2 h-11 border-white/20" placeholder="例如 / e.g. 8.5" />
-        </label>
-        <label className="block">
-          <span className="text-sm text-zinc-300">观影日期 / Watched on</span>
-          <span className="ml-2 text-xs text-zinc-600">可不填 / Optional</span>
-          <Input type="date" value={watchedOn} onChange={(event) => setWatchedOn(event.target.value)} className="mt-2 h-11 border-white/20" />
-        </label>
-      </div>
-
-      <label className="block">
-        <span className="text-sm text-zinc-300">短评 / Short review</span>
-        <span className="ml-2 text-xs text-zinc-600">最多 500 字 / Up to 500 characters</span>
-        <Textarea value={shortReview} onChange={(event) => setShortReview(event.target.value)} maxLength={500} className="mt-2 min-h-28 border-white/20 leading-7" placeholder="用一两句话记下最直接的感受…… / Capture your first impressions…" />
-      </label>
-
-      <label className="block">
-        <span className="text-sm text-zinc-300">长评 / Full review</span>
-        <span className="ml-2 text-xs text-zinc-600">用空行分段 / Separate paragraphs with a blank line</span>
-        <Textarea value={longReview} onChange={(event) => setLongReview(event.target.value)} maxLength={20000} className="mt-2 min-h-72 border-white/20 leading-7" placeholder="把想保留的细节慢慢写下来…… / Write the details you want to remember…" />
-      </label>
-
-      <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4">
-        <Checkbox checked={containsSpoilers} onCheckedChange={(checked) => setContainsSpoilers(checked === true)} className="mt-0.5" />
-        <span><span className="block text-sm">长评包含剧透 / Contains spoilers</span><span className="mt-1 block text-xs leading-5 text-zinc-500">发布后长评会默认折叠，访客需要主动展开。 / Readers must expand the review to see spoilers.</span></span>
-      </label>
-
-      <div className="flex flex-col gap-3 border-t border-white/15 pt-6 sm:flex-row sm:items-center">
-        <Button type="button" variant="outline" className="border-white/20" onClick={() => save("draft")} disabled={saving !== null}>
-          {saving === "draft" ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Save aria-hidden="true" />}保存为草稿 / Save draft
-        </Button>
-        <Button type="button" onClick={() => save("published")} disabled={saving !== null}>
-          {saving === "published" ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Eye aria-hidden="true" />}{movie.status === "published" ? "更新已发布内容 / Update" : "发布到电影墙 / Publish"}
-        </Button>
-        <div className="sm:ml-auto"><DeleteMovieButton id={movie.id} title={movie.title} /></div>
-      </div>
+  function meta(patch:Partial<Copy["editorial"]>){change({editorial:{...info,...patch}})}
+  async function save(action:MovieUpdate["action"],width=0){
+    if(saving.current)return;
+    if(action==="withdraw"&&!confirm("撤下公开文章并保留草稿？ / Unpublish and keep draft?"))return;
+    saving.current=true;lock(true);report("保存中 / Saving…");
+    try{
+      const res=await fetch(api,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...copy,action,revision:rev.current,status:action==="publish"?"published":"draft"})});
+      if(!res.ok)throw Error((await res.json() as {error:string}).error);
+      rev.current++;dirty.current=false;
+      report("已保存 / Saved · "+new Date().toLocaleTimeString());
+      if(width)show(width);
+      if(action!=="auto"&&!width)location.reload();
+    }catch(e){report("未保存 / Not saved · "+String(e))}
+    finally{saving.current=false;lock(false)}
+  }
+  useEffect(()=>{
+    if(!dirty.current)return;
+    const timer=setTimeout(()=>void save("auto"),1600);
+    return ()=>clearTimeout(timer);
+  },[copy]);
+  useEffect(()=>{
+    function warn(e:BeforeUnloadEvent){if(dirty.current){e.preventDefault();e.returnValue=true}}
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[]);
+  async function pictures(){
+    notify("正在获取 / Loading…");
+    try{
+      const res=await fetch(api+"/artwork");
+      if(!res.ok)throw Error();
+      const data=await res.json() as typeof gallery;
+      load(data);notify(data.stills.length || data.posters.length?"":"暂无图片 / No images");
+    }catch{notify("获取失败，请重试 / Retry TMDB")}
+  }
+  async function remove(){
+    if(!confirm("永久删除电影和所有版本？ / Delete film and revisions?"))return;
+    lock(true);
+    try{
+      if(!(await fetch(api,{method:"DELETE"})).ok)throw Error();
+      dirty.current=false;location.href="/admin";
+    }catch{report("删除失败 / Delete failed");lock(false)}
+  }
+  return <fieldset className="studio min-w-0" disabled={busy}>
+    <div className="studio-bar">
+      <small aria-live="polite">{message}</small>
+      <button onClick={()=>save("save")}>存稿 / Save</button>
+      <button className="ink" onClick={()=>save("publish")}>发布 / Publish</button>
     </div>
-  );
+    <p className="text-sm my-4">{words} 字 / characters · 约 {Math.max(1,Math.ceil(words/400))} 分钟 / min
+      {m.status==="published" && " · 存稿不影响公开版 / Live copy unchanged"}</p>
+    <div className="flex gap-2 flex-wrap">
+      <button onClick={()=>save("auto",1200)}>桌面预览 / Desktop</button>
+      <button onClick={()=>save("auto",390)}>手机预览 / Mobile</button>
+    </div>
+    {preview>0 && <div className="fixed inset-0 z-50 bg-[#ede6f2] p-3 flex flex-col items-center gap-3">
+      <div><button onClick={()=>show(preview===390?1200:390)}>切换尺寸 / Resize</button> <button onClick={()=>show(0)}>返回编辑 / Close</button></div>
+      <iframe className="flex-1 max-w-full" width={preview} title="预览 / Preview" src={"/admin/movies/"+m.id+"/preview?v="+rev.current}/>
+    </div>}
+    <section>
+      <h3>01　观影手记 / Review</h3>
+      <div className="grid sm:grid-cols-2 gap-x-4">
+        <label>评分 / Rating<input type="number" min="1" max="10" step="0.1" value={copy.rating??""} onChange={e=>change({rating:e.target.value?Number(e.target.value):null})}/></label>
+        <label>观影日期 / Watched<input type="date" value={copy.watchedOn??""} onChange={e=>change({watchedOn:e.target.value||null})}/></label>
+      </div>
+      <label><input type="checkbox" checked={info.ai} onChange={e=>meta({ai:e.target.checked})}/> AI 辅助撰写 / AI-assisted</label>
+      <label><input type="checkbox" checked={info.suggested} onChange={e=>{
+        if(e.target.checked||confirm("确认这是你的个人评分？ / Confirm personal rating?"))meta({suggested:e.target.checked})
+      }}/> 建议评分 / Suggested rating</label>
+      <label>短评 / Short review · {copy.shortReview.length}/500<textarea rows={3} maxLength={500} value={copy.shortReview} onChange={e=>change({shortReview:e.target.value})}/></label>
+      <label>长评 / Full review<textarea rows={12} maxLength={20000} value={copy.longReview} onChange={e=>change({longReview:e.target.value})}/></label>
+      <label><input type="checkbox" checked={copy.containsSpoilers} onChange={e=>change({containsSpoilers:e.target.checked})}/> 折叠剧透 / Hide spoilers</label>
+    </section>
+    <details><summary>02　影片资料 / Film notes</summary>
+      <label>剧情简介 / Synopsis<textarea rows={5} maxLength={6000} value={copy.overview} onChange={e=>change({overview:e.target.value})}/></label>
+      <label>创作背景 / Background<textarea rows={5} maxLength={6000} value={info.background} onChange={e=>meta({background:e.target.value})}/></label>
+      <label>参考阅读 / Sources · 每行一条 / One per line<textarea rows={4} maxLength={4000} value={info.sources} onChange={e=>meta({sources:e.target.value})}/></label>
+    </details>
+    <details><summary>03　画面编辑 / Artwork</summary>
+      <div className="flex gap-2 my-4 flex-wrap">{[copy.posterPath?"https://image.tmdb.org/t/p/w342"+copy.posterPath:"",...strip,info.illustration].map((url,i)=>url?<img className="h-16 rounded" src={cached(url)} key={i} alt={String(i)}/>:null)}</div>
+      <button onClick={pictures}>加载图库 / Load TMDB</button> {notice}
+      <label>选择位置，再点击图片 / Select slot, then image
+        <select value={target} onChange={e=>select(e.target.value)}>
+          <option value="poster">海报 / Cover</option>
+          {[0,1,2].map(i=><option key={i} disabled={i>strip.length} value={i}>胶卷 / Frame {i+1}</option>)}
+          <option value="article">长评配图 / Illustration</option>
+        </select>
+      </label>
+      <div className="grid grid-cols-3 gap-2 my-3">{(target==="poster"?gallery.posters:Array.from(new Set([...strip,...gallery.stills]))).map((url,i)=>
+        <button key={url} onClick={()=>{
+          if(target==="poster")change({posterPath:url});
+          else if(target==="article")meta({illustration:url});
+          else {const next=[...strip];const idx=next.indexOf(url);if(idx>=0)next[idx]=next[+target];next[+target]=url;change({stills:next.filter(Boolean)})}
+        }}><img src={cached(target==="poster"?"https://image.tmdb.org/t/p/w342"+url:url)} loading="lazy" alt={"画面 / Image "+(i+1)}/></button>)}</div>
+      {info.illustration && <button onClick={()=>meta({illustration:""})}>移除长评配图 / Remove illustration</button>}
+    </details>
+    <details><summary>04　版本记录 / Versions · {m.history.length}</summary>
+      <p>手动存稿和发布保留最近 8 个版本。恢复后需重新发布。 / Last 8 checkpoints. Restore to draft only.</p>
+      {[{time:m.updatedAt,copy:original},...m.history].map((v,i)=><button key={i} className="block my-2" onClick={()=>{if(confirm("用此版本替换当前草稿？ / Replace draft?"))change(v.copy)}}>
+        恢复 / Restore · {i===0?"原版 / Original":new Date(v.time).toLocaleString()} · {(v.copy.shortReview||v.copy.longReview).slice(0,22)}
+      </button>)}
+    </details>
+    <div className="flex gap-3 flex-wrap">{m.status==="published"&&<button onClick={()=>save("withdraw")}>撤回 / Unpublish</button>}
+    <button className="text-red-800" onClick={remove}>删除 / Delete</button></div>
+  </fieldset>
 }

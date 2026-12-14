@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import type { Movie, MovieListFilters, MovieListResult, MovieUpdate } from "@/lib/types";
+import type { Copy, StudioMovie, Movie, MovieListFilters, MovieListResult, MovieUpdate } from "@/lib/types";
 import { getTmdbFilmImages, type TmdbMovieSnapshot } from "@/lib/tmdb";
 
 const PAGE_SIZE = 24;
@@ -15,6 +15,10 @@ type MovieRow = {
   runtime: number | null;
   overview: string;
   poster_path: string | null;
+  editorial_json:string;
+  history_json:string;
+  draft_json:string|null;
+  revision:number;
   stills_json: string;
   director: string;
   cast_json: string;
@@ -45,7 +49,10 @@ function jsonArray(value: string): string[] {
 }
 
 function toMovie(row: MovieRow, genres: GenreRow[] = []): Movie {
+  const [body, disclosure] = row.long_review.split(/\n+写作说明：(?=本篇为 AI)/);
+  const assisted = Boolean(disclosure);
   return {
+    editorial: {background:"", illustration:"", sources:disclosure?.split("参考阅读：")[1] ?? "", ai:assisted, suggested:assisted, ...JSON.parse(row.editorial_json)},
     id: row.id,
     tmdbId: row.tmdb_id,
     slug: row.slug,
@@ -63,7 +70,7 @@ function toMovie(row: MovieRow, genres: GenreRow[] = []): Movie {
     rating: row.rating,
     watchedOn: row.watched_on,
     shortReview: row.short_review,
-    longReview: row.long_review,
+    longReview: body,
     containsSpoilers: Boolean(row.contains_spoilers),
     status: row.status,
     createdAt: row.created_at,
@@ -110,14 +117,14 @@ export async function listPublishedMovies(filters: MovieListFilters = {}): Promi
 
   const [countResult, rowsResult] = await Promise.all([
     db().prepare(`SELECT COUNT(*) AS total FROM movies m WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
-    db().prepare(`SELECT m.* FROM movies m WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
+    db().prepare(`SELECT id,slug,title,original_title AS originalTitle,poster_path AS posterPath,release_date AS releaseDate,rating,coalesce(json_extract(editorial_json,'$.suggested'),tmdb_id IN (489999,411088,1949,1339713)) AS suggested FROM movies m WHERE ${where} ORDER BY ${orderBy}, id DESC LIMIT ? OFFSET ?`)
       .bind(...bindings, PAGE_SIZE, (page - 1) * PAGE_SIZE)
-      .all<MovieRow>(),
+      .all<Omit<import("@/lib/types").Card,"suggested"> & {suggested:number}>(),
   ]);
 
   const total = Number(countResult?.total ?? 0);
   return {
-    movies: await attachGenres(rowsResult.results ?? []),
+    movies: rowsResult.results.map(row=>({...row,suggested:Boolean(row.suggested)})),
     page,
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
     total,
@@ -139,15 +146,15 @@ export async function getPublishedMovie(slug: string) {
 
 export async function listAdminMovies() {
   const result = await db().prepare(
-    "SELECT * FROM movies ORDER BY CASE status WHEN 'draft' THEN 0 ELSE 1 END, updated_at DESC",
-  ).all<MovieRow>();
-  return attachGenres(result.results ?? []);
+    "SELECT id,title,original_title AS originalTitle,poster_path AS posterPath,release_date AS releaseDate,rating,status,draft_json IS NOT NULL AS pending FROM movies ORDER BY CASE status WHEN 'draft' THEN 0 ELSE 1 END, updated_at DESC",
+  ).all<import("@/lib/types").Card & {pending:number;status:string}>();
+  return result.results;
 }
 
-export async function getAdminMovie(id: number) {
+export async function getAdminMovie(id: number): Promise<StudioMovie|null> {
   const row = await db().prepare("SELECT * FROM movies WHERE id = ?").bind(id).first<MovieRow>();
   if (!row) return null;
-  return (await attachGenres([row]))[0] ?? null;
+  return {...(await attachGenres([row]))[0],revision:row.revision,draft:JSON.parse(row.draft_json || "null"), history:JSON.parse(row.history_json)};
 }
 
 export async function createMovieFromSnapshot(snapshot: TmdbMovieSnapshot) {
@@ -193,22 +200,31 @@ export async function createMovieFromSnapshot(snapshot: TmdbMovieSnapshot) {
 }
 
 export async function updateMovie(id: number, update: MovieUpdate) {
-  const now = new Date().toISOString();
-  const result = await db().prepare(`UPDATE movies SET
-    rating = ?, watched_on = ?, short_review = ?, long_review = ?, contains_spoilers = ?, status = ?, updated_at = ?
-    WHERE id = ?`)
-    .bind(
-      update.rating,
-      update.watchedOn,
-      update.shortReview,
-      update.longReview,
-      update.containsSpoilers ? 1 : 0,
-      update.status,
-      now,
-      id,
-    ).run();
-  const changed = Number(result.meta.changes ?? 0) > 0;
-  if (changed && update.status === "published") await fillMissingFilmImages(id);
+  const movie = await getAdminMovie(id);
+  if (!movie || (update.revision !== undefined && movie.revision !== update.revision)) return false;
+  const {rating, watchedOn, shortReview, longReview, containsSpoilers, overview, posterPath, stills, editorial} = movie;
+  const live: Copy = {rating, watchedOn, shortReview, longReview, containsSpoilers, overview, posterPath, stills, editorial};
+  const {status, action, revision, ...fields} = update;
+  const copy = {...live,...fields};
+  const publishing = status === "published";
+  const time = new Date().toISOString();
+  const history = movie.history;
+  if (action !== "auto") {
+    const previous = publishing ? live : movie.draft ?? live;
+    if (JSON.stringify(previous)!==JSON.stringify(history[0]?.copy)) history.unshift({time,copy:previous});
+    if (action==="save" && JSON.stringify(copy)!==JSON.stringify(previous)) history.unshift({time,copy});
+  }
+  const versions=JSON.stringify(history.slice(0,8));
+  const statement = publishing
+    ? db().prepare(`UPDATE movies SET rating=?, watched_on=?, short_review=?, long_review=?, contains_spoilers=?,
+        overview=?,poster_path=?,stills_json=?,editorial_json=?,status='published',updated_at=?,draft_json=NULL,
+        history_json=?,revision=revision+1 WHERE id=? AND revision=?`)
+      .bind(copy.rating,copy.watchedOn,copy.shortReview,copy.longReview,+copy.containsSpoilers,copy.overview,copy.posterPath,
+        JSON.stringify(copy.stills),JSON.stringify(copy.editorial),time,versions,id,movie.revision)
+    : db().prepare(`UPDATE movies SET draft_json=?,history_json=?,status=?,revision=revision+1 WHERE id=? AND revision=?`)
+      .bind(JSON.stringify(copy),versions,action==="withdraw"?"draft":movie.status,id,movie.revision);
+  const changed = Boolean((await statement.run()).meta.changes);
+  if (changed && publishing) await fillMissingFilmImages(id);
   return changed;
 }
 

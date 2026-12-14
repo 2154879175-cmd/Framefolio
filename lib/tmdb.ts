@@ -203,3 +203,8 @@ function makeSlug(title: string, tmdbId: number) {
 export function tmdbPosterUrl(path: string | null, size: "w342" | "w500" = "w500") {
   return path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
 }
+
+export async function artwork(id:number){
+  const images=await tmdbFetch<{backdrops?:TmdbBackdrop[];posters?:TmdbBackdrop[]}>("/movie/"+id+"/images",1);
+  return {stills:selectFilmImages(images.backdrops,15), posters:(images.posters||[]).slice(0,10).map(p=>p.file_path)};
+}

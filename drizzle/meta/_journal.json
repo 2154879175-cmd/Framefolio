@@ -36,6 +36,13 @@
       "when": 1790956871801,
       "tag": "0004_backfill_existing_film_frames",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797225311741,
+      "tag": "0005_studio",
+      "breakpoints": true
     }
   ]
 }

@@ -206,3 +206,16 @@ a, button, input, select, textarea { outline-offset: 3px; }
 .film-strip-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 16/9; padding: 8px; color: #d8c8df; background: linear-gradient(145deg, #766080, #4b3b51); text-align: center; }
 .film-strip-placeholder > span { font-size: 20px; opacity: .6; }
 .film-strip-placeholder p { margin-top: 6px; font-size: 10px; line-height: 1.6; }
+
+.studio :is(section,details),details.studio {margin:1.25rem 0;padding:clamp(1rem,3vw,1.65rem);background:#fbf8f4bf;border:1px solid #d9ccdd;border-radius:6px 28px 6px 18px}
+.studio summary,.studio h3{font-size:1.15rem;color:#60466b;letter-spacing:.025em}
+.studio summary,.studio button{cursor:pointer}
+.studio label{display:block;margin:.9rem 0;font-size:.95rem}
+.studio :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;min-width:0;margin-top:.45rem;padding:.7rem;border-radius:10px;border:1px solid #d8ccd8;font-size:1rem;line-height:1.8}
+.studio textarea{resize:vertical;font-size:1.1rem}
+.studio button{font-size:.88rem;padding:.55rem .84rem;border:1px solid #baa8c4;border-radius:18px;background:#fffcf8;overflow-wrap:anywhere}
+.studio button:hover,.studio button.ink{background:#61466d;color:white}
+.studio-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.6rem;background:#eee6f2;border-radius:14px}
+.studio-bar small{flex:1;min-width:90px}
+.studio input[type=checkbox]{accent-color:#62466e}
+.studio :focus-visible{outline:2px solid #91669c;outline-offset:2px}

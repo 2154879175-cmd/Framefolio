@@ -1,6 +1,17 @@
 export type MovieStatus = "draft" | "published";
 
+export type Editorial = {
+  background: string;
+  sources: string;
+  illustration: string;
+  ai: boolean;
+  suggested: boolean;
+};
+export type Copy = Pick<Movie, "rating"|"watchedOn"|"shortReview"|"longReview"|"containsSpoilers"|"overview"|"posterPath"|"stills"|"editorial">;
+export type StudioMovie = Movie & { revision:number; draft:Copy|null; history:{time:string; copy:Copy}[] };
+export type Card = Pick<Movie,"id"|"slug"|"title"|"originalTitle"|"posterPath"|"releaseDate"|"rating"> & {suggested:boolean};
 export type Movie = {
+  editorial: Editorial;
   id: number;
   tmdbId: number;
   slug: string;
@@ -34,7 +45,7 @@ export type MovieListFilters = {
 };
 
 export type MovieListResult = {
-  movies: Movie[];
+  movies: Card[];
   page: number;
   totalPages: number;
   total: number;
@@ -49,11 +60,4 @@ export type TmdbSearchResult = {
   posterPath: string | null;
 };
 
-export type MovieUpdate = {
-  rating: number | null;
-  watchedOn: string | null;
-  shortReview: string;
-  longReview: string;
-  containsSpoilers: boolean;
-  status: "draft" | "published";
-};
+export type MovieUpdate = Copy & {status: MovieStatus; revision:number; action:"auto"|"save"|"withdraw"|"publish"};

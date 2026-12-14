@@ -1,3 +1,4 @@
+import {cached} from "@/lib/media";
 import { tmdbPosterUrl } from "@/lib/tmdb";
 
 export function MoviePoster({
@@ -22,7 +23,7 @@ export function MoviePoster({
 
   return (
     <img
-      src={src}
+      src={cached(src)}
       alt={`${title} poster`}
       className={`aspect-[2/3] object-cover ${className}`}
       loading={priority ? "eager" : "lazy"}

@@ -48,3 +48,5 @@ next-env.d.ts
 /outputs/
 /work/
 /.Rhistory
+
+framefolio-backup*.json

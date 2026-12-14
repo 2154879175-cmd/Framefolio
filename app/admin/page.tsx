@@ -1,3 +1,4 @@
+import {Backups} from "@/components/admin/backups";
 import type { Metadata } from "next";
 
 import { ArrowUpRight, LogOut } from "lucide-react";
@@ -35,6 +36,7 @@ export default async function AdminPage() {
 
       <div className="mt-8"><MovieSearch /></div>
 
+      <Backups />
       <section className="mt-12">
         <div className="flex items-center justify-between border-b border-white/15 pb-4">
           <h2 className="text-sm font-medium">全部记录 / All entries</h2>
@@ -51,7 +53,7 @@ export default async function AdminPage() {
                     <p className="mt-1 truncate text-xs text-zinc-600">{movie.originalTitle} · {movie.releaseDate?.slice(0, 4) || "年份未知 / Year unknown"}</p>
                   </div>
                   <span className={`border px-2 py-1 text-xs ${movie.status === "published" ? "border-white/30 text-zinc-200" : "border-white/10 text-zinc-600"}`}>
-                    {movie.status === "published" ? "已发布 / Published" : "草稿 / Draft"}
+                    {movie.status === "published" ? movie.pending?"修订中 / Revising":"已发布 / Published" : "草稿 / Draft"}
                   </span>
                   <span className="hidden w-10 text-right text-sm tabular-nums text-zinc-400 sm:block">{movie.rating?.toFixed(1) ?? "—"}</span>
                 </a>
