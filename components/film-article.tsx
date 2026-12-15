@@ -1,3 +1,4 @@
+import {ReadingGuide} from "@/components/reading-guide";
 import type {Movie} from "@/lib/types";
 import {cached} from "@/lib/media";
 import { ArrowLeft } from "lucide-react";
@@ -41,6 +42,7 @@ export function FilmArticle({movie}:{movie:Movie}) {
             </div>
           </header>
           <div className="journal-reading mx-auto mt-12 max-w-[760px] sm:mt-16">
+            <ReadingGuide info={info}/>
             <p className="journal-eyebrow mb-4">{info.ai?"AI 辅助撰写 / AI-assisted":"个人撰写 / Personal notes"}</p>
             {movie.shortReview && <section className="journal-short"><h2 className="journal-eyebrow">01 / 短评 / Short review</h2><blockquote className="mt-5 text-2xl leading-[1.8] sm:text-3xl">{movie.shortReview}</blockquote></section>}
             <FilmStrip tmdbId={movie.tmdbId} title={movie.title} stills={movie.stills} />

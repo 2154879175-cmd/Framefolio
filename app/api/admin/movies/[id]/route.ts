@@ -36,8 +36,12 @@ function validateUpdate(value: unknown): MovieUpdate | string {
   if ((posterPath!==null && (typeof posterPath!=="string" || !/^\/[\w-]+\.(jpg|png|webp)$/.test(posterPath)))
     || !Array.isArray(stills) || stills.length>3 || !stills.every(valid)
     || (editorial.illustration!=="" && !valid(editorial.illustration))) return "请检查图片地址 / Invalid images";
-  const {background,sources,ai,suggested,illustration}=editorial;
-  return { action,revision,overview,posterPath,stills,editorial:{background,sources,ai,suggested,illustration},rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
+  const {background,sources,ai,suggested,illustration,question="",guide="",highlights=""}=editorial;
+  if (typeof question !== "string" || question.length > 120 ||
+      typeof guide !== "string" || guide.length > 1200 ||
+      typeof highlights !== "string" || highlights.length > 800)
+    return "导读格式或长度有误 / Invalid guide format or length";
+  return { action,revision,overview,posterPath,stills,editorial:{question,guide,highlights,background,sources,ai,suggested,illustration},rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

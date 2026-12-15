@@ -219,3 +219,10 @@ a, button, input, select, textarea { outline-offset: 3px; }
 .studio-bar small{flex:1;min-width:90px}
 .studio input[type=checkbox]{accent-color:#62466e}
 .studio :focus-visible{outline:2px solid #91669c;outline-offset:2px}
+
+.reading-guide{margin:0 0 3rem;padding:clamp(1.25rem,4vw,2.5rem);background:linear-gradient(125deg,#fffaf2,#f3edf7);border-radius:4px 42px 4px 22px;border-block:1px solid #d8cadc;color:#39323f;overflow-wrap:anywhere}
+.reading-guide :is(h2,h3,span){font-size:.8rem;letter-spacing:.1em;color:#72547c;text-transform:uppercase}
+.reading-guide .guide-question{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.5;margin:1rem 0}
+.reading-guide .guide-intro{white-space:pre-line;font-size:1.13rem;line-height:1.95;margin-top:1rem}
+.reading-guide h3{margin:1.5rem 0 .7rem;padding-top:1.3rem;border-top:1px dashed #cbbcd2}
+.reading-guide li{display:grid;grid-template-columns:2.3rem minmax(0,1fr);align-items:baseline;line-height:1.85;margin:.45rem 0}

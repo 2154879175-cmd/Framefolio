@@ -135,3 +135,25 @@ test('legacy AI notes preserve sources separate from the essay',async()=>{
   }
  } finally {f.database.close()}
 });
+
+test('guide is opt-in, stays private until publication and survives revision history',async()=>{
+  const f=await fixture();
+  try {
+    const {id}=await f.api.createMovieFromSnapshot({...snapshot(),overview:"TMDB original"});
+    await f.api.updateMovie(id,review);
+    const before=await f.api.getPublishedMovie("test-film");
+    assert.equal(before.editorial.question,undefined);
+    const editorial={...before.editorial,question:"Q?",guide:"Introduction",highlights:"A\nB"};
+    await f.api.updateMovie(id,{...review,status:"draft",action:"auto",editorial});
+    assert.deepEqual(await f.api.getPublishedMovie("test-film"),before);
+    const draft=(await f.api.getAdminMovie(id)).draft;
+    assert.deepEqual(draft.editorial,editorial);
+    await f.api.updateMovie(id,{...draft,status:"published",action:"publish"});
+    const live=await f.api.getPublishedMovie("test-film");
+    assert.deepEqual(live.editorial,editorial);
+    assert.equal(live.overview,before.overview);
+    assert.equal(live.shortReview,before.shortReview);
+    await f.api.updateMovie(id,{...review,editorial:before.editorial});
+    assert.deepEqual((await f.api.getAdminMovie(id)).history[0].copy.editorial,editorial);
+  } finally { f.database.close() }
+});

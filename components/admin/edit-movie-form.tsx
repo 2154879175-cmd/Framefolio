@@ -84,6 +84,19 @@ export function EditMovieForm({movie:m}:{movie:StudioMovie}){
       <div><button onClick={()=>show(preview===390?1200:390)}>切换尺寸 / Resize</button> <button onClick={()=>show(0)}>返回编辑 / Close</button></div>
       <iframe className="flex-1 max-w-full" width={preview} title="预览 / Preview" src={"/admin/movies/"+m.id+"/preview?v="+rev.current}/>
     </div>}
+    <details>
+      <summary>无剧透导读 / Before watching</summary>
+      <p className="mt-3 text-sm">公开后显示在短评前，请避开反转与结局。留空即可隐藏。 / Shown before reviews. Avoid spoilers. Blank fields stay hidden.</p>
+      <label>核心问题 / Central question · {info.question?.length ?? 0}/120
+        <textarea rows={2} maxLength={120} value={info.question ?? ""} onChange={e=>meta({question:e.target.value})}/>
+      </label>
+      <label>观影导读 / Introduction · {info.guide?.length ?? 0}/1200
+        <textarea rows={5} maxLength={1200} value={info.guide ?? ""} onChange={e=>meta({guide:e.target.value})}/>
+      </label>
+      <label>看点，每行一条 / Watch for · One per line · {info.highlights?.length ?? 0}/800
+        <textarea rows={4} maxLength={800} value={info.highlights ?? ""} onChange={e=>meta({highlights:e.target.value})}/>
+      </label>
+    </details>
     <section>
       <h3>01　观影手记 / Review</h3>
       <div className="grid sm:grid-cols-2 gap-x-4">

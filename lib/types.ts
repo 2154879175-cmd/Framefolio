@@ -1,6 +1,9 @@
 export type MovieStatus = "draft" | "published";
 
 export type Editorial = {
+  question?: string;
+  guide?: string;
+  highlights?: string;
   background: string;
   sources: string;
   illustration: string;
