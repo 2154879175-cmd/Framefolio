@@ -11,6 +11,7 @@ async function fixture() {
   database.exec(readFileSync('drizzle/0001_lively_magdalene.sql', 'utf8'));
   database.exec(readFileSync('drizzle/0003_empty_stick.sql', 'utf8'));
   database.exec(readFileSync('drizzle/0005_studio.sql','utf8'));
+  database.exec(readFileSync('drizzle/0006_diary.sql','utf8'));
   let imageResult = ['https://image.tmdb.org/t/p/w780/new.jpg'];
   let imageCalls = 0;
   const db = { prepare(sql) {
@@ -103,7 +104,7 @@ test('private backups enforce owner access, restore films and keep rollback copy
  let owner=false;
  const mod=new SourceTextModule(stripTypeScriptTypes(readFileSync('app/api/admin/backups/route.ts','utf8')));
  await mod.link(name=>name==='cloudflare:workers'
-   ?new SyntheticModule(['env'],function(){this.setExport('env',{DB:{...f.db,batch:async stmts=>Promise.all(stmts.map((s,i)=>stmts.length===2?s.all():s.run()))},BUCKET:bucket})})
+   ?new SyntheticModule(['env'],function(){this.setExport('env',{DB:{...f.db,batch:async stmts=>Promise.all(stmts.map((s,i)=>stmts.length===3?s.all():s.run()))},BUCKET:bucket})})
    :new SyntheticModule(['getOwnerApiAccess'],function(){this.setExport('getOwnerApiAccess',async()=>({ok:owner,status:403}))}));
  await mod.evaluate();
  const post=restore=>mod.namespace.POST(new Request('https://example.org',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({restore})}));
@@ -194,4 +195,44 @@ test("chapter data follows private drafts, publication, reorder and restoration"
     assert.deepEqual((await f.api.getAdminMovie(id)).draft.editorial.chapters,chapters);
     assert.equal((await f.api.getPublishedMovie("test-film")).editorial.chapters[0].id,"b");
   } finally {f.database.close()}
+});
+
+test("diary requires ownership and keeps ratings optional, private and duplicate-safe",async()=>{
+ const f=await fixture();
+ let owner=false;
+ const diary=await import('../lib/diary.ts');
+ const mod=new SourceTextModule(stripTypeScriptTypes(readFileSync('app/api/admin/diary/route.ts','utf8')));
+ const bindings={
+   'cloudflare:workers':{env:{DB:f.db}},
+   '@/lib/admin-auth':{getOwnerApiAccess:async()=>({ok:owner,status:403})},
+   '@/lib/diary':diary,
+   '@/lib/tmdb':{getTmdbMovieSnapshot:async()=>snapshot()}
+ };
+ await mod.link(name=>new SyntheticModule(Object.keys(bindings[name]),function(){
+   for(const [key,val] of Object.entries(bindings[name]))this.setExport(key,val);
+ }));
+ await mod.evaluate();
+ const {GET,POST}=mod.namespace;
+ const post=body=>POST(new Request('https://example.org',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+ try{
+   const list={action:'import',films:[snapshot()],shelf:'watched'};
+   assert.equal((await GET()).status,403);
+   assert.equal((await post(list)).status,403);
+   owner=true;
+   assert.equal((await (await post(list)).json()).added,1);
+   const [entry]=await (await GET()).json();
+   assert.equal(entry.rating,null);
+   assert.equal(entry.watchedOn,null);
+   const edit={...entry,action:'edit',rating:8.6,watchedOn:'2026-12-01'};
+   assert.equal((await post(edit)).status,200);
+   assert.equal((await post({...edit,rating:8.66})).status,400);
+   assert.equal((await (await post(list)).json()).added,0);
+   assert.equal((await (await GET()).json())[0].rating,8.6);
+   assert.equal((await f.api.listPublishedMovies()).total,0);
+   assert.equal((await post({...entry,action:'remove'})).status,200);
+   assert.equal((await post({...entry,action:'add',shelf:'planned'})).status,200);
+   assert.equal((await (await GET()).json())[0].shelf,'planned');
+   assert.equal((await post({...entry,action:'edit'})).status,200);
+   assert.equal((await (await GET()).json())[0].shelf,'watched');
+ }finally{f.database.close()}
 });

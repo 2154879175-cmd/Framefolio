@@ -53,3 +53,12 @@ export const movieGenres = sqliteTable(
     index("idx_movie_genres_name_movie").on(table.name, table.movieId),
   ],
 );
+
+export const diary = sqliteTable("diary", {
+  tmdbId: integer("tmdb_id").primaryKey(),
+  film: text("film").notNull(),
+  shelf: text("shelf", {enum:["watched","planned"]}).notNull(),
+  rating: real("rating"),
+  watchedOn: text("watched_on"),
+  updatedAt: text("updated_at").notNull(),
+});

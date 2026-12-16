@@ -34,6 +34,7 @@ export default async function AdminPage() {
         </div>
       </header>
 
+      <a className="reading-guide block mt-8 text-xl" href="/admin/diary">观影片单 / Film diary　·　看过 / Watched　·　想看 / Watchlist ↗</a>
       <div className="mt-8"><MovieSearch /></div>
 
       <Backups />

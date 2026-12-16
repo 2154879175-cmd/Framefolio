@@ -1,0 +1,13 @@
+import {requireOwner} from "@/lib/admin-auth";
+import {Diary} from "@/components/admin/diary";
+export const dynamic="force-dynamic";
+export const metadata={title:"观影片单 / Diary",robots:{index:false}};
+export default async function Page(){
+  await requireOwner("/admin/diary");
+  return <main className="editor-ui mx-auto max-w-6xl px-5 py-10">
+    <a href="/admin">← 返回管理后台 / Admin</a>
+    <p className="journal-eyebrow mt-10">Framefolio · 仅自己可见 / Private</p>
+    <h1 className="mt-3 text-4xl">观影片单 / Film diary</h1>
+    <Diary/>
+  </main>;
+}

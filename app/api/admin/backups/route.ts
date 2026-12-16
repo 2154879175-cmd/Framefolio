@@ -27,15 +27,15 @@ export async function POST(req:Request){
   if(!bucket||!db)return new Response(null,{status:503});
   if(req.headers.get("Content-Type")!=="application/json")return new Response(null,{status:415});
   const {restore}=await req.json() as {restore?:string};
-  const [movies,genres]=await db.batch([db.prepare("SELECT * FROM movies"),db.prepare("SELECT * FROM movie_genres")]);
+  const [movies,genres,diary]=await db.batch([db.prepare("SELECT * FROM movies"),db.prepare("SELECT * FROM movie_genres"),db.prepare("SELECT * FROM diary")]);
   const key=prefix+Date.now()+"-"+crypto.randomUUID()+".json";
-  await bucket.put(key,JSON.stringify({version:1,movies:movies.results,genres:genres.results}));
+  await bucket.put(key,JSON.stringify({version:1,diary:diary.results,movies:movies.results,genres:genres.results}));
   if(restore){
     const saved=valid(restore)&&await bucket.get(restore);
     if(!saved)return new Response(null,{status:404});
     type Row=Record<string,string|number|null>;
-    const data=await saved.json<{version:number;movies:Row[];genres:Row[]}>();
-    if(data.version!==1 || !data.movies.length)return new Response(null,{status:422});
+    const data=await saved.json<{version:number;movies:Row[];diary?:Row[];genres:Row[]}>();
+    if(data.version!==1 || (!data.movies.length && !data.diary?.length))return new Response(null,{status:422});
     const insert=(table:string,row:Row)=>{
       const fields=Object.keys(row);
       if(!fields.every(field=>/^[a-z_]+$/.test(field)))throw Error("Invalid fields");
@@ -44,7 +44,8 @@ export async function POST(req:Request){
     // Only restore server-created snapshots. One atomic batch, with a fresh edit token.
     await db.batch([db.prepare("DELETE FROM movie_genres"),db.prepare("DELETE FROM movies"),
       ...data.movies.map(row=>insert("movies",{...row,revision:Date.now()})),
-      ...data.genres.map(row=>insert("movie_genres",row))]);
+      ...data.genres.map(row=>insert("movie_genres",row)),
+      ...(data.diary?[db.prepare("DELETE FROM diary"),db.prepare("INSERT INTO diary (tmdb_id,film,shelf,rating,watched_on,updated_at) SELECT json_extract(value,'$.tmdb_id'),json_extract(value,'$.film'),json_extract(value,'$.shelf'),json_extract(value,'$.rating'),json_extract(value,'$.watched_on'),json_extract(value,'$.updated_at') FROM json_each(?)").bind(JSON.stringify(data.diary))]:[])]);
   }
   return Response.json({key},{headers});
 }
