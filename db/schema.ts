@@ -57,7 +57,7 @@ export const movieGenres = sqliteTable(
 export const diary = sqliteTable("diary", {
   tmdbId: integer("tmdb_id").primaryKey(),
   film: text("film").notNull(),
-  shelf: text("shelf", {enum:["watched","planned"]}).notNull(),
+  shelf: text("shelf", {enum:["watched","planned","pending"]}).notNull(),
   rating: real("rating"),
   watchedOn: text("watched_on"),
   updatedAt: text("updated_at").notNull(),

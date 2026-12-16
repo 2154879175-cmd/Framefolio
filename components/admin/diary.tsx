@@ -5,7 +5,7 @@ import type {TmdbSearchResult} from "@/lib/types";
 import {cached} from "@/lib/media";
 
 const api="/api/admin/diary";
-const shelves={watched:"看过 / Watched",planned:"想看 / Watchlist"};
+const shelves={watched:"看过 / Watched",planned:"想看 / Watchlist",pending:"待确认 / Check"};
 function poster(path:string|null){
   return path?<img loading="lazy" alt="" className="w-full rounded-lg aspect-[2/3] object-cover" src={cached("https://image.tmdb.org/t/p/w342"+path)}/>:<div className="aspect-[2/3] rounded-lg bg-[#ded4e2]"/>;
 }
@@ -78,9 +78,9 @@ export function Diary(){
   return <div className="studio mt-6">
     <fieldset disabled={busy} className="min-w-0">
       <div className="flex flex-wrap gap-3">
-        {(["watched","planned"] as const).map(k=><button key={k} className={shelf===k?"ink":""} aria-pressed={shelf===k} onClick={()=>changeTab(k)}>{shelves[k]} · {all.filter(m=>m.shelf===k).length}</button>)}
+        {(["watched","planned","pending"] as const).map(k=><button key={k} className={shelf===k?"ink":""} aria-pressed={shelf===k} onClick={()=>changeTab(k)}>{shelves[k]} · {all.filter(m=>m.shelf===k).length}</button>)}
       </div>
-      <details>
+      {shelf==="pending"?<p className="my-5">以下为候选版本，尚未计入看过。版本不符时移除候选，再到「看过」添加正确片名。 / Check each match. Remove incorrect suggestions and add the correct film under Watched.</p>:<details>
         <summary>＋ 添加电影 / Add films · {shelves[shelf]}</summary>
         <label>片名或片名加年份，每行一部，可粘贴两列表格 / Title and optional year, one per line
           <textarea rows={3} placeholder={"星际穿越 2014\nThe Matrix 1999"} value={text} onChange={e=>{input(e.target.value);show([])}}/>
@@ -110,7 +110,7 @@ export function Diary(){
           }}/>
         </label>
         {!!file.length&&<button className="ink" onClick={()=>run(()=>add(true))}>导入 {file.length} 条至 / Import to {shelves[shelf]}</button>}
-      </details>
+      </details>}
       <div className="grid sm:grid-cols-[2fr_1fr_auto] gap-x-4 items-center">
         <input type="search" aria-label="搜索片单 / Filter diary" placeholder="片名、导演、主演或年份 / Search diary" value={query} onChange={e=>{filter(e.target.value);more(24)}}/>
         <select aria-label="类型 / Genre" value={genre} onChange={e=>select(e.target.value)}>
@@ -125,6 +125,7 @@ export function Diary(){
         {filtered.slice(0,limit).map(m=><article key={m.tmdbId} className="grid grid-cols-[25%_minmax(0,1fr)] gap-4 p-4 bg-[#fffcf8] rounded-tr-3xl rounded-bl-3xl shadow-sm">
           <div>{poster(m.posterPath)}</div>
           <div className="min-w-0 break-words">
+            {m.shelf==="pending"&&<small>原条目 / Original · {m.note}</small>}
             <h2 className="text-xl">{m.title}</h2>
             <p className="text-sm text-[#77657e]">{m.releaseDate?.slice(0,4)} · {m.genres.join(" / ")} {m.runtime?m.runtime+" min":""}</p>
             <p className="my-2 text-sm">导演 / Director　{m.director}</p>
@@ -132,7 +133,10 @@ export function Diary(){
             <div className="mt-3 flex gap-2 flex-wrap items-center">
               {m.rating!==null&&<strong>{m.rating.toFixed(1)} / 10</strong>}
               {m.watchedOn}
-              <button onClick={()=>open({...m})}>编辑 / Edit</button>
+              {m.shelf==="pending"?<>
+                {m.tmdbId>0&&<button className="ink" onClick={()=>run(()=>update({...m,shelf:"watched"}))}>确认看过 / Confirm</button>}
+                <button onClick={()=>run(()=>update(m,true))}>移除 / Remove</button>
+              </>:<button onClick={()=>open({...m})}>编辑 / Edit</button>}
               {m.shelf==="planned"&&<button onClick={()=>run(()=>update({...m,shelf:"watched"}))}>看过了 / Watched</button>}
             </div>
           </div>

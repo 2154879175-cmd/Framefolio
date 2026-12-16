@@ -37,12 +37,12 @@ export async function POST(req:Request){
       .bind(shelf,now,JSON.stringify(rows)).run();
     return reply({added:result.meta.changes});
   }
-  if(!Number.isSafeInteger(tmdbId)||tmdbId<1)return reply({},400);
+  if(!Number.isSafeInteger(tmdbId))return reply({},400);
   if(action==="remove"){
     await db.prepare("DELETE FROM diary WHERE tmdb_id=?").bind(tmdbId).run();
     return reply({ok:true});
   }
-  if(action!=="edit"||!validEntry(body))return reply({error:"请检查评分或日期 / Check rating or date"},400);
+  if(tmdbId<1||action!=="edit"||!validEntry(body))return reply({error:"请检查评分或日期 / Check rating or date"},400);
   const r=await db.prepare("UPDATE diary SET shelf=?,rating=?,watched_on=?,updated_at=? WHERE tmdb_id=?")
     .bind(shelf,rating,watchedOn,now,tmdbId).run();
   return reply({},r.meta.changes?200:404);

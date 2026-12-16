@@ -1,8 +1,8 @@
 export type Film = {
-  tmdbId:number; title:string; originalTitle:string; releaseDate:string|null; posterPath:string|null;
+  note?:string; tmdbId:number; title:string; originalTitle:string; releaseDate:string|null; posterPath:string|null;
   director:string; cast:string[]; genres:string[]; runtime:number|null;
 };
-export type Entry = Film & {shelf:"watched"|"planned"; rating:number|null; watchedOn:string|null};
+export type Entry = Film & {shelf:"watched"|"planned"|"pending"; rating:number|null; watchedOn:string|null};
 
 export function validFilm(v:Film) {
   const names=(list:string[])=>Array.isArray(list)&&list.length<=50&&list.every(x=>typeof x==="string"&&x.length<=300);
