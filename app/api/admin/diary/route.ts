@@ -42,7 +42,7 @@ export async function POST(req:Request){
     await db.prepare("DELETE FROM diary WHERE tmdb_id=?").bind(tmdbId).run();
     return reply({ok:true});
   }
-  if(tmdbId<1||action!=="edit"||!validEntry(body))return reply({error:"请检查评分或日期 / Check rating or date"},400);
+  if(action!=="edit"||!validEntry(body))return reply({error:"请检查评分或日期 / Check rating or date"},400);
   const r=await db.prepare("UPDATE diary SET shelf=?,rating=?,watched_on=?,updated_at=? WHERE tmdb_id=?")
     .bind(shelf,rating,watchedOn,now,tmdbId).run();
   return reply({},r.meta.changes?200:404);
