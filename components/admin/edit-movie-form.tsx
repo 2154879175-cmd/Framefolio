@@ -27,6 +27,11 @@ export function EditMovieForm({movie:m}:{movie:StudioMovie}){
     set({...copy,...patch});
     report("等待保存 / Unsaved");
   }
+  function arrange(paths:string[]){
+    const frameNotes=info.frameNotes?.filter(note=>paths.includes(note.path));
+    if(frameNotes?.length!==info.frameNotes?.length && !confirm("更换图片会移除原图解读，继续？ / Replace image and remove its notes?"))return;
+    change({stills:paths,editorial:{...info,frameNotes}});
+  }
   function meta(patch:Partial<Copy["editorial"]>){change({editorial:{...info,...patch}})}
   async function save(action:MovieUpdate["action"],width=0){
     if(saving.current)return;
@@ -88,6 +93,7 @@ export function EditMovieForm({movie:m}:{movie:StudioMovie}){
     <details>
       <summary>无剧透导读 / Before watching</summary>
       <p className="mt-3 text-sm">公开后显示在短评前，请避开反转与结局。留空即可隐藏。 / Shown before reviews. Avoid spoilers. Blank fields stay hidden.</p>
+      <label>首页英文导读，请勿剧透 / Archive teaser · English only<textarea rows={2} maxLength={160} value={info.teaser??""} onChange={e=>meta({teaser:e.target.value})}/></label>
       <label>核心问题 / Central question · {info.question?.length ?? 0}/120
         <textarea rows={2} maxLength={120} value={info.question ?? ""} onChange={e=>meta({question:e.target.value})}/>
       </label>
@@ -109,6 +115,7 @@ export function EditMovieForm({movie:m}:{movie:StudioMovie}){
         if(e.target.checked||confirm("确认这是你的个人评分？ / Confirm personal rating?"))meta({suggested:e.target.checked})
       }}/> 建议评分 / Suggested rating</label>
       <label>短评 / Short review · {copy.shortReview.length}/500<textarea rows={3} maxLength={500} value={copy.shortReview} onChange={e=>change({shortReview:e.target.value})}/></label>
+      <label>长评无剧透导语，始终可见 / Always visible · Spoiler-free lead<textarea rows={2} maxLength={360} value={info.reviewIntro??""} onChange={e=>meta({reviewIntro:e.target.value})}/></label>
       <label>长评 / Full review<textarea rows={12} maxLength={20000} value={copy.longReview} onChange={e=>change({longReview:e.target.value})}/></label>
       <label><input type="checkbox" checked={copy.containsSpoilers} onChange={e=>change({containsSpoilers:e.target.checked})}/> 折叠剧透 / Hide spoilers</label>
     </section>
@@ -133,8 +140,28 @@ export function EditMovieForm({movie:m}:{movie:StudioMovie}){
         <button key={url} onClick={()=>{
           if(target==="poster")change({posterPath:url});
           else if(target==="article")meta({illustration:url});
-          else {const next=[...strip];const idx=next.indexOf(url);if(idx>=0)next[idx]=next[+target];next[+target]=url;change({stills:next.filter(Boolean)})}
+          else {const next=[...strip];const idx=next.indexOf(url);if(idx>=0)next[idx]=next[+target];next[+target]=url;arrange(next.filter(Boolean))}
         }}><img src={cached(target==="poster"?"https://image.tmdb.org/t/p/w342"+url:url)} loading="lazy" alt={"画面 / Image "+(i+1)}/></button>)}</div>
+      {strip.map((path,i)=>{
+        const note=info.frameNotes?.find(n=>n.path===path)??{path,caption:"",analysis:"",spoiler:false};
+        function annotate(patch:Partial<typeof note>){
+          meta({frameNotes:[...(info.frameNotes??[]).filter(n=>n.path!==path),{...note,...patch}]});
+        }
+        function move(step:number){
+          const paths=[...strip];
+          [paths[i],paths[i+step]]=[paths[i+step],paths[i]];
+          arrange(paths);
+        }
+        return <fieldset key={path} className="min-w-0 my-6 border-t pt-4">
+          <legend>画面 / Frame 0{i+1}</legend>
+          <img loading="lazy" className="w-full max-w-xs rounded-lg mb-3" src={cached(path)} alt={"画面 / Frame "+(i+1)}/>
+          <button disabled={!i} onClick={()=>move(-1)}>← 前移 / Earlier</button>{" "}
+          <button disabled={i===strip.length-1} onClick={()=>move(1)}>后移 / Later →</button>
+          <label>图注 / Caption<input maxLength={150} value={note.caption} onChange={e=>annotate({caption:e.target.value})}/></label>
+          <label>镜头解读 / Close reading<textarea rows={3} maxLength={1000} value={note.analysis} onChange={e=>annotate({analysis:e.target.value})}/></label>
+          <label><input type="checkbox" checked={note.spoiler} onChange={e=>annotate({spoiler:e.target.checked})}/> 折叠图注和解读 / Hide spoilers</label>
+        </fieldset>;
+      })}
       {info.illustration && <button onClick={()=>meta({illustration:""})}>移除长评配图 / Remove illustration</button>}
     </details>
     <details><summary>04　版本记录 / Versions · {m.history.length}</summary>

@@ -15,7 +15,7 @@ export function ChapterEditor({items,images,loadImages,notice,onChange}:Props) {
   }
   return <details>
     <summary>深度介绍 / In depth · {items.length}/8</summary>
-    <p className="text-sm my-4">章节默认公开展开，请避开剧透。 / Chapters appear in full. Avoid spoilers.</p>
+    <p className="text-sm my-4">勾选剧透后，仅展示类别和导语。 / Only the category and introduction stay visible for spoilers.</p>
     {items.map((item,i)=>{
       function patch(fields:Partial<Chapter>) {
         onChange(items.map(current=>current.id===item.id?{...current,...fields}:current));
@@ -27,6 +27,8 @@ export function ChapterEditor({items,images,loadImages,notice,onChange}:Props) {
           <button disabled={i===items.length-1} onClick={()=>onChange(moveChapter(items,i,1))}>↓ 下移 / Down</button>
           <button onClick={()=>{if(confirm("移除本章及配图？ / Remove chapter?")) onChange(items.filter(c=>c.id!==item.id))}}>移除 / Remove</button>
         </div>
+        <label><input type="checkbox" checked={!!item.spoiler} onChange={e=>patch({spoiler:e.target.checked})}/> 本章含剧透 / Hide spoilers</label>
+        <label>无剧透导语 / Spoiler-free introduction<textarea rows={2} maxLength={360} value={item.intro??""} onChange={e=>patch({intro:e.target.value})}/></label>
         <label>标题 / Title<input placeholder={chapterLabels[item.kind]} maxLength={120} value={item.title} onChange={e=>patch({title:e.target.value})}/></label>
         <label>正文 / Text · {item.body.length}/3000<textarea rows={6} maxLength={3000} value={item.body} onChange={e=>patch({body:e.target.value})}/></label>
         <details>

@@ -1,18 +1,28 @@
+import type {FrameNote} from "@/lib/types";
 import { FilmFrame } from "@/components/film-frame";
 import frames from "@/data/archive/stills.json";
 
 const archiveFrames: Record<string, { path: string; source: string; tmdbPath: string }[]> = frames;
 
-export function FilmStrip({ tmdbId, title, stills }: { tmdbId?: number; title?: string; stills?: string[] }) {
+export function FilmStrip({ tmdbId, title, stills, notes=[] }: { notes?:FrameNote[]; tmdbId?: number; title?: string; stills?: string[] }) {
   const images = tmdbId ? archiveFrames[String(tmdbId)] ?? [] : [archiveFrames["157336"]?.[0], archiveFrames["1949"]?.[0], archiveFrames["489999"]?.[0]].filter(Boolean);
   const paths = stills?.length ? stills.slice(0, 3) : images.map(image => image.path);
-  if (!tmdbId && !paths.length) return null;
+  if (!paths.length) return null;
   return (
     <figure className="film-strip-figure">
-      <div className="film-strip">
-        {Array.from({ length: 3 }, (_, index) => <div className="film-strip-frame" key={index}><FilmFrame key={paths[index] ?? index} src={paths[index]} alt={title ? `${title} · 电影画面 / Film frame ${index + 1}` : "电影画面 / Film frame"} /><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span></div>)}
+      <div className="film-strip" style={{gridTemplateColumns:"repeat("+paths.length+",minmax(0,1fr))"}}>
+        {paths.map((path, index) => <div className="film-strip-frame" key={path}><FilmFrame key={paths[index] ?? index} src={paths[index]} alt={title ? `${title} · 电影画面 / Film frame ${index + 1}` : "电影画面 / Film frame"} /><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span></div>)}
       </div>
       <figcaption><span>画面拾遗 / Frames that stay</span><span>TMDB · 35mm inspired</span></figcaption>
+      {paths.map((path,i)=>{
+        const note=notes.find(n=>n.path===path);
+        if(!note || !(note.caption.trim()||note.analysis.trim()))return null;
+        const body=<>{note.caption && <strong>{note.caption}</strong>}{note.analysis && <p>{note.analysis}</p>}</>;
+        return <div className="frame-note" key={path}>
+          <span>0{i+1}</span>
+          {note.spoiler?<details className="journal-spoilers"><summary>解读含剧透 / Frame spoilers</summary>{body}</details>:<div>{body}</div>}
+        </div>;
+      })}
     </figure>
   );
 }

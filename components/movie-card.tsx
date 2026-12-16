@@ -23,6 +23,8 @@ export function MovieCard({ movie, priority = false }: { movie: Card; priority?:
           </span>
         </div>
       </a>
+      {movie.teaser && <p className="mt-2 line-clamp-3 break-words text-sm leading-6 text-[#625869]">{movie.teaser}</p>}
+      <a className="archive-read" href={"/movie/"+movie.slug+(movie.hasEssay?"#full-review":"#short-review")}>{movie.hasEssay?"Full review":"Short review"} <span aria-hidden="true">↗</span></a>
     </article>
   );
 }

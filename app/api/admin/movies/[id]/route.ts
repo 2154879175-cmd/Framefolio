@@ -42,9 +42,15 @@ function validateUpdate(value: unknown): MovieUpdate | string {
       typeof guide !== "string" || guide.length > 1200 ||
       typeof highlights !== "string" || highlights.length > 800)
     return "导读格式或长度有误 / Invalid guide format or length";
+  const {reviewIntro="",teaser="",frameNotes=[]}=editorial;
+  if(typeof reviewIntro!=="string" || reviewIntro.length>360 || typeof teaser!=="string" || teaser.length>160 ||
+    !Array.isArray(frameNotes) || frameNotes.length>3 || frameNotes.some(n=>!n||!valid(n.path)||
+      typeof n.caption!=="string"||n.caption.length>150||typeof n.analysis!=="string"||n.analysis.length>1000||
+      typeof n.spoiler!=="boolean")) return "请检查导语和画面解读 / Invalid intro or frame notes";
+  const notes=frameNotes.map(({path,caption,analysis,spoiler})=>({path,caption,analysis,spoiler}));
   const chapters = parseChapters(editorial.chapters, status === "published", valid);
   if (typeof chapters === "string") return chapters;
-  return { action,revision,overview,posterPath,stills,editorial:{chapters,question,guide,highlights,background,sources,ai,suggested,illustration},rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
+  return { action,revision,overview,posterPath,stills,editorial:{reviewIntro,teaser,frameNotes:notes,chapters,question,guide,highlights,background,sources,ai,suggested,illustration},rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

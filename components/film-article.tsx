@@ -1,3 +1,4 @@
+import {chapterLabels} from "@/lib/chapters";
 import {ReadingGuide} from "@/components/reading-guide";
 import {FilmChapters} from "@/components/film-chapters";
 import type {Movie} from "@/lib/types";
@@ -43,17 +44,27 @@ export function FilmArticle({movie}:{movie:Movie}) {
             </div>
           </header>
           <div className="journal-reading mx-auto mt-12 max-w-[760px] sm:mt-16">
+            <nav id="contents" className="reading-index" aria-label="阅读目录 / Contents">
+              <strong>阅读目录 / Contents</strong>
+              {movie.shortReview && <a href="#short-review">短评 / Short review</a>}
+              {movie.longReview && <a href="#full-review">长评 / Full review</a>}
+              {movie.overview && <a href="#synopsis">简介 / Synopsis</a>}
+              {info.background && <a href="#background">创作背景 / Background</a>}
+              {info.chapters?.map((c,i)=><a key={c.id} href={"#chapter-"+c.id}>{i+1} · {c.spoiler?chapterLabels[c.kind]+" · 剧透 / Spoilers":c.title.trim()||chapterLabels[c.kind]}</a>)}
+            </nav>
             <ReadingGuide info={info}/>
             <p className="journal-eyebrow mb-4">{info.ai?"AI 辅助撰写 / AI-assisted":"个人撰写 / Personal notes"}</p>
-            {movie.shortReview && <section className="journal-short"><h2 className="journal-eyebrow">01 / 短评 / Short review</h2><blockquote className="mt-5 text-2xl leading-[1.8] sm:text-3xl">{movie.shortReview}</blockquote></section>}
-            <FilmStrip tmdbId={movie.tmdbId} title={movie.title} stills={movie.stills} />
-            {movie.overview && <section className="journal-section"><h2 className="journal-eyebrow">02 / 电影简介 / Synopsis</h2><p className="mt-5 text-lg leading-[1.9]">{movie.overview}</p></section>}
-            {info.background && <section className="journal-section"><h2 className="journal-eyebrow">创作背景 / Behind the film</h2><p className="mt-5 whitespace-pre-line text-lg leading-loose">{info.background}</p></section>}
+            {movie.shortReview && <section id="short-review" className="journal-short"><h2 className="journal-eyebrow">01 / 短评 / Short review</h2><blockquote className="mt-5 text-2xl leading-[1.8] sm:text-3xl">{movie.shortReview}</blockquote></section>}
+            <FilmStrip tmdbId={movie.tmdbId} title={movie.title} notes={info.frameNotes} stills={movie.stills} />
+            {movie.overview && <section id="synopsis" className="journal-section"><h2 className="journal-eyebrow">02 / 电影简介 / Synopsis</h2><p className="mt-5 text-lg leading-[1.9]">{movie.overview}</p></section>}
+            {info.background && <section id="background" className="journal-section"><h2 className="journal-eyebrow">创作背景 / Behind the film</h2><p className="mt-5 whitespace-pre-line text-lg leading-loose">{info.background}</p></section>}
             <FilmChapters items={info.chapters}/>
-            {movie.longReview && <section className="journal-section"><h2 className="journal-eyebrow">03 / 长评 / Full review</h2>
+            {movie.longReview && <section id="full-review" className="journal-section"><h2 className="journal-eyebrow">03 / 长评 / Full review</h2>
+              {info.reviewIntro?.trim() && <p className="mt-4 text-lg leading-loose">{info.reviewIntro}</p>}
               {movie.containsSpoilers ? <details className="journal-spoilers mt-5"><summary><span>含有剧透 · 点击展开或收起</span><span className="block text-xs tracking-wide">Contains spoilers · Click to expand or collapse</span></summary><div className="journal-review mt-7">{info.illustration && <img className="w-full rounded-xl mb-6" src={cached(info.illustration)} alt={movie.title} loading="lazy"/>}<ReviewText text={movie.longReview} /></div></details> : <div className="journal-review mt-5">{info.illustration && <img className="w-full rounded-xl mb-6" src={cached(info.illustration)} alt={movie.title} loading="lazy"/>}<ReviewText text={movie.longReview} /></div>}
             </section>}
             {info.sources && <section className="journal-section text-sm leading-7 break-words"><h2 className="journal-eyebrow mb-4">参考阅读 / Sources</h2>{info.sources.split("\n").map((line,i)=><p key={i}>{line.split(/(https?:\/\/[^\s，。；）]+)/g).map((part,j)=>j%2?<a className="underline" key={j} href={part} target="_blank" rel="noopener noreferrer">原文 / Source ↗</a>:part)}</p>)}</section>}
+            <a href="#contents" className="journal-back mt-8 inline-block text-sm">↑ 返回目录 / Contents</a>
             <footer className="journal-end mt-14 pt-7"><CinemaSketch /><span aria-hidden="true">✦</span><p className="mt-3 text-xs tracking-wide">散场之后，故事仍在。 / The story stays after the credits.</p><a href="/" className="journal-back mt-5 inline-block text-sm">返回电影墙 / Back to archive</a></footer>
           </div>
         </article>

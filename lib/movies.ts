@@ -117,14 +117,16 @@ export async function listPublishedMovies(filters: MovieListFilters = {}): Promi
 
   const [countResult, rowsResult] = await Promise.all([
     db().prepare(`SELECT COUNT(*) AS total FROM movies m WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
-    db().prepare(`SELECT id,slug,title,original_title AS originalTitle,poster_path AS posterPath,release_date AS releaseDate,rating,coalesce(json_extract(editorial_json,'$.suggested'),tmdb_id IN (489999,411088,1949,1339713)) AS suggested FROM movies m WHERE ${where} ORDER BY ${orderBy}, id DESC LIMIT ? OFFSET ?`)
+    db().prepare(`SELECT id,slug,title,original_title AS originalTitle,poster_path AS posterPath,release_date AS releaseDate,rating,
+      length(long_review)>0 AS hasEssay, coalesce(json_extract(editorial_json,'$.teaser'),'') AS teaser,
+      coalesce(json_extract(editorial_json,'$.suggested'),tmdb_id IN (489999,411088,1949,1339713)) AS suggested FROM movies m WHERE ${where} ORDER BY ${orderBy}, id DESC LIMIT ? OFFSET ?`)
       .bind(...bindings, PAGE_SIZE, (page - 1) * PAGE_SIZE)
-      .all<Omit<import("@/lib/types").Card,"suggested"> & {suggested:number}>(),
+      .all<Omit<import("@/lib/types").Card,"suggested"|"hasEssay"> & {suggested:number;hasEssay:number}>(),
   ]);
 
   const total = Number(countResult?.total ?? 0);
   return {
-    movies: rowsResult.results.map(row=>({...row,suggested:Boolean(row.suggested)})),
+    movies: rowsResult.results.map(row=>({...row,hasEssay:Boolean(row.hasEssay),suggested:Boolean(row.suggested)})),
     page,
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
     total,

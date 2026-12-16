@@ -236,3 +236,32 @@ test("diary requires ownership and keeps ratings optional, private and duplicate
    assert.equal((await (await GET()).json())[0].shelf,'watched');
  }finally{f.database.close()}
 });
+
+test("archive includes only the public teaser and essay flag; notes follow the image after reorder",async()=>{
+  const f=await fixture();
+  try{
+    const stills=["https://image.tmdb.org/t/p/w780/a.jpg","https://image.tmdb.org/t/p/w780/b.jpg"];
+    const {id}=await f.api.createMovieFromSnapshot(snapshot(stills));
+    const editorial={...(await f.api.getAdminMovie(id)).editorial,teaser:"Where do we look first?",reviewIntro:"Safe lead",
+      chapters:[{...chapter,spoiler:true,intro:"Lead"}],
+      frameNotes:[{path:stills[0],caption:"Caption",analysis:"Hidden analysis",spoiler:true}]};
+    await f.api.updateMovie(id,{...review,editorial,stills:[...stills].reverse(),containsSpoilers:true,longReview:"Hidden ending"});
+    await f.api.updateMovie(id,{...review,action:"auto",status:"draft",editorial:{...editorial,teaser:"Unpublished"}});
+    const page=await f.api.listPublishedMovies();
+    assert.equal(page.movies[0].teaser,editorial.teaser);
+    assert.equal(page.movies[0].hasEssay,true);
+    assert.doesNotMatch(JSON.stringify(page),/Hidden|Caption|Safe lead|Unpublished|shortReview|longReview/);
+    const film=await f.api.getPublishedMovie("test-film");
+    assert.equal(film.editorial.frameNotes[0].path,film.stills[1]);
+    assert.equal(film.editorial.chapters[0].spoiler,true);
+    assert.ok(film.containsSpoilers);
+  }finally{f.database.close()}
+});
+test("legacy chapters and spoiler introductions validate separately",async()=>{
+  const {parseChapters}=await import("../lib/chapters.ts");
+  const value={...chapter,spoiler:true,intro:"Opening"};
+  assert.deepEqual(parseChapters([chapter],true,()=>true),[chapter]);
+  assert.deepEqual(parseChapters([value],true,()=>true),[value]);
+  for(const bad of [{spoiler:"false"},{intro:"x".repeat(361)}])
+    assert.equal(typeof parseChapters([{...value,...bad}],true,()=>true),"string");
+});

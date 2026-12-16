@@ -6,6 +6,8 @@ export const chapterLabels = {
 };
 
 export type Chapter = {
+  spoiler?:boolean;
+  intro?:string;
   id: string;
   kind: keyof typeof chapterLabels;
   title: string;
@@ -39,6 +41,9 @@ export function parseChapters(value: unknown, publish: boolean, validImage: (src
   for (const item of value) {
     if (!item || typeof item !== "object") return "章节无效 / Invalid chapter";
     const {id,kind,title,body,image,caption,source,url} = item;
+    const {intro,spoiler}=item;
+    if ((intro!==undefined && (typeof intro!=="string" || intro.length>360)) ||
+        (spoiler!==undefined && typeof spoiler!=="boolean")) return "请检查导语和剧透选项 / Invalid chapter intro or spoiler";
     const fields = [id,kind,title,body,image,caption,source,url];
     const limits = [64,20,120,3000,200,180,180,600];
     if (fields.some((field,i)=>typeof field !== "string" || field.length > limits[i]) ||
@@ -50,7 +55,7 @@ export function parseChapters(value: unknown, publish: boolean, validImage: (src
     if (publish && (url.trim() || source.trim()) && !sourceLink(url))
       return "请检查第 "+number+" 章来源网址 / Check source URL in chapter "+number;
     ids.add(id);
-    result.push({id,kind,title,body,image,caption,source,url});
+    result.push({id,kind,title,body,image,caption,source,url,...(intro!==undefined?{intro}:{}),...(spoiler!==undefined?{spoiler}:{})});
   }
   return result;
 }

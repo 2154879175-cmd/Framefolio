@@ -1,6 +1,10 @@
 export type MovieStatus = "draft" | "published";
 
+export type FrameNote = {path:string;caption:string;analysis:string;spoiler:boolean};
 export type Editorial = {
+  frameNotes?:FrameNote[];
+  reviewIntro?:string;
+  teaser?:string;
   chapters?: import("./chapters").Chapter[];
   question?: string;
   guide?: string;
@@ -13,7 +17,7 @@ export type Editorial = {
 };
 export type Copy = Pick<Movie, "rating"|"watchedOn"|"shortReview"|"longReview"|"containsSpoilers"|"overview"|"posterPath"|"stills"|"editorial">;
 export type StudioMovie = Movie & { revision:number; draft:Copy|null; history:{time:string; copy:Copy}[] };
-export type Card = Pick<Movie,"id"|"slug"|"title"|"originalTitle"|"posterPath"|"releaseDate"|"rating"> & {suggested:boolean};
+export type Card = Pick<Movie,"id"|"slug"|"title"|"originalTitle"|"posterPath"|"releaseDate"|"rating"> & {suggested:boolean;teaser:string;hasEssay:boolean};
 export type Movie = {
   editorial: Editorial;
   id: number;
