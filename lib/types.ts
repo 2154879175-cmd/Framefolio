@@ -1,6 +1,7 @@
 export type MovieStatus = "draft" | "published";
 
 export type Editorial = {
+  chapters?: import("./chapters").Chapter[];
   question?: string;
   guide?: string;
   highlights?: string;

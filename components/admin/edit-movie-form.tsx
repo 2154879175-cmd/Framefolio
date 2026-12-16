@@ -1,4 +1,5 @@
 "use client";
+import {ChapterEditor} from "./chapter-editor";
 import {useState,useRef,useEffect} from "react";
 import type {Copy,StudioMovie,MovieUpdate} from "@/lib/types";
 import {cached} from "@/lib/media";
@@ -116,6 +117,8 @@ export function EditMovieForm({movie:m}:{movie:StudioMovie}){
       <label>创作背景 / Background<textarea rows={5} maxLength={6000} value={info.background} onChange={e=>meta({background:e.target.value})}/></label>
       <label>参考阅读 / Sources · 每行一条 / One per line<textarea rows={4} maxLength={4000} value={info.sources} onChange={e=>meta({sources:e.target.value})}/></label>
     </details>
+    <ChapterEditor items={info.chapters ?? []} images={[...strip,...gallery.stills]}
+      notice={notice} loadImages={pictures} onChange={chapters=>meta({chapters})}/>
     <details><summary>03　画面编辑 / Artwork</summary>
       <div className="flex gap-2 my-4 flex-wrap">{[copy.posterPath?"https://image.tmdb.org/t/p/w342"+copy.posterPath:"",...strip,info.illustration].map((url,i)=>url?<img className="h-16 rounded" src={cached(url)} key={i} alt={String(i)}/>:null)}</div>
       <button onClick={pictures}>加载图库 / Load TMDB</button> {notice}

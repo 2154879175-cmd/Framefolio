@@ -157,3 +157,41 @@ test('guide is opt-in, stays private until publication and survives revision his
     assert.deepEqual((await f.api.getAdminMovie(id)).history[0].copy.editorial,editorial);
   } finally { f.database.close() }
 });
+
+const chapter = {id:"a",kind:"craft",title:"画面",body:"Example",image:"https://image.tmdb.org/t/p/w780/a.jpg",caption:"Frame",source:"Example",url:"https://example.org/"};
+test("chapter ordering, URL validation and incomplete drafts", async()=>{
+  const {moveChapter,parseChapters,sourceLink}=await import("../lib/chapters.ts");
+  const items=[chapter,{...chapter,id:"b",kind:"people"}];
+  const moved=moveChapter(items,1,-1);
+  assert.equal(moved[0].id,"b");
+  assert.equal(items[0].id,"a");
+  assert.deepEqual(parseChapters(moved,true,()=>true),moved);
+  assert.equal(typeof parseChapters(moved,true,()=>false),"string");
+  assert.equal(typeof parseChapters([chapter,chapter],true,()=>true),"string");
+  const incomplete=[{...chapter,url:"https://"}];
+  assert.deepEqual(parseChapters(incomplete,false,()=>true),incomplete);
+  assert.equal(typeof parseChapters(incomplete,true,()=>true),"string");
+  assert.equal(sourceLink("javascript:alert(1)"),null);
+  assert.equal(sourceLink(chapter.url),chapter.url);
+});
+test("chapter data follows private drafts, publication, reorder and restoration",async()=>{
+  const f=await fixture();
+  try {
+    const {id}=await f.api.createMovieFromSnapshot(snapshot());
+    await f.api.updateMovie(id,review);
+    const live=await f.api.getPublishedMovie("test-film");
+    const chapters=[chapter,{...chapter,id:"b",title:"背景",kind:"production",image:"",caption:""}];
+    const editorial={...live.editorial,chapters};
+    await f.api.updateMovie(id,{...review,editorial,status:"draft",action:"save"});
+    assert.deepEqual(await f.api.getPublishedMovie("test-film"),live);
+    const draft=(await f.api.getAdminMovie(id)).draft;
+    assert.deepEqual(draft.editorial.chapters,chapters);
+    await f.api.updateMovie(id,{...draft,status:"published",action:"publish"});
+    await f.api.updateMovie(id,{...review,editorial:{...editorial,chapters:[...chapters].reverse()}});
+    const prior=(await f.api.getAdminMovie(id)).history[0].copy;
+    assert.deepEqual(prior.editorial.chapters,chapters);
+    await f.api.updateMovie(id,{...prior,status:"draft",action:"auto"});
+    assert.deepEqual((await f.api.getAdminMovie(id)).draft.editorial.chapters,chapters);
+    assert.equal((await f.api.getPublishedMovie("test-film")).editorial.chapters[0].id,"b");
+  } finally {f.database.close()}
+});

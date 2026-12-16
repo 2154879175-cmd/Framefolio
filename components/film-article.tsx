@@ -1,4 +1,5 @@
 import {ReadingGuide} from "@/components/reading-guide";
+import {FilmChapters} from "@/components/film-chapters";
 import type {Movie} from "@/lib/types";
 import {cached} from "@/lib/media";
 import { ArrowLeft } from "lucide-react";
@@ -48,6 +49,7 @@ export function FilmArticle({movie}:{movie:Movie}) {
             <FilmStrip tmdbId={movie.tmdbId} title={movie.title} stills={movie.stills} />
             {movie.overview && <section className="journal-section"><h2 className="journal-eyebrow">02 / 电影简介 / Synopsis</h2><p className="mt-5 text-lg leading-[1.9]">{movie.overview}</p></section>}
             {info.background && <section className="journal-section"><h2 className="journal-eyebrow">创作背景 / Behind the film</h2><p className="mt-5 whitespace-pre-line text-lg leading-loose">{info.background}</p></section>}
+            <FilmChapters items={info.chapters}/>
             {movie.longReview && <section className="journal-section"><h2 className="journal-eyebrow">03 / 长评 / Full review</h2>
               {movie.containsSpoilers ? <details className="journal-spoilers mt-5"><summary><span>含有剧透 · 点击展开或收起</span><span className="block text-xs tracking-wide">Contains spoilers · Click to expand or collapse</span></summary><div className="journal-review mt-7">{info.illustration && <img className="w-full rounded-xl mb-6" src={cached(info.illustration)} alt={movie.title} loading="lazy"/>}<ReviewText text={movie.longReview} /></div></details> : <div className="journal-review mt-5">{info.illustration && <img className="w-full rounded-xl mb-6" src={cached(info.illustration)} alt={movie.title} loading="lazy"/>}<ReviewText text={movie.longReview} /></div>}
             </section>}

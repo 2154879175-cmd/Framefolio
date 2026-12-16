@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import {parseChapters} from "@/lib/chapters";
 import { deleteMovie, updateMovie } from "@/lib/movies";
 import { getOwnerApiAccess } from "@/lib/admin-auth";
 import type { MovieUpdate } from "@/lib/types";
@@ -41,7 +42,9 @@ function validateUpdate(value: unknown): MovieUpdate | string {
       typeof guide !== "string" || guide.length > 1200 ||
       typeof highlights !== "string" || highlights.length > 800)
     return "导读格式或长度有误 / Invalid guide format or length";
-  return { action,revision,overview,posterPath,stills,editorial:{question,guide,highlights,background,sources,ai,suggested,illustration},rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
+  const chapters = parseChapters(editorial.chapters, status === "published", valid);
+  if (typeof chapters === "string") return chapters;
+  return { action,revision,overview,posterPath,stills,editorial:{chapters,question,guide,highlights,background,sources,ai,suggested,illustration},rating, watchedOn, shortReview, longReview, containsSpoilers: body.containsSpoilers === true, status };
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
