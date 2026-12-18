@@ -1,3 +1,4 @@
+import {HeroReel} from "@/components/hero-reel";
 import { FilmStrip, OrbitDecoration } from "@/components/film-decorations";
 import { SiteHeader } from "@/components/site-header";
 import { FilterForm } from "@/components/filter-form";
@@ -42,9 +43,9 @@ export default async function Home({
     <div className="archive-home">
       <section className="archive-hero relative isolate overflow-hidden text-white">
         <SiteHeader overlay />
-        <img src="/empty-cinema.png" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <HeroReel />
         <div className="archive-hero-shade absolute inset-0 -z-10" />
-        <div className="mx-auto max-w-[1500px] px-5 pb-14 pt-40 sm:px-8 sm:pb-20 sm:pt-48 lg:px-12">
+        <div className="mx-auto max-w-[1500px] px-5 pb-24 pt-40 sm:px-8 sm:pb-20 sm:pt-48 lg:px-12">
           <p className="text-xs uppercase tracking-[0.28em] text-violet-200">A personal film journal</p>
           <h1 className="mt-5 max-w-4xl text-4xl font-semibold uppercase leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">Films stay.<br />Stories unfold.</h1>
           <p className="mt-6 max-w-xl text-sm leading-7 text-white/75 sm:text-base">A collection of films, personal reviews, and the moments that linger long after the credits roll.</p>

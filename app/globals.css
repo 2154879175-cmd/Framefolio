@@ -245,3 +245,38 @@ a, button, input, select, textarea { outline-offset: 3px; }
 .frame-note>span{font:italic 1.2rem Georgia,serif;color:#785886}
 .frame-note p{white-space:pre-line;font-size:1.08rem}
 @media(max-width:480px){.movie-journal .film-strip{grid-template-columns:1fr!important;gap:.5rem}.film-strip-placeholder p{font-size:9px}.reading-index strong{width:100%}}
+
+/* Cover reel and shared motion */
+.reel-images,.reel-images img{position:absolute;inset:0;width:100%;height:100%}
+.reel-images{z-index:-20;background:#151021}
+.archive-hero .reel-images img{object-fit:cover;opacity:0;transition:opacity 1.2s ease,transform 1.4s ease;transform:scale(1)}
+.archive-hero .reel-images .current{opacity:.72;animation:reel-push 12s linear forwards}
+.reel-controls{position:absolute;right:max(1.25rem,calc((100% - 1404px)/2));bottom:2rem;z-index:2;display:flex;align-items:center;padding:0 .3rem;border:1px solid #ffffff40;border-radius:3rem;background:#150f23aa;font:12px ui-monospace,monospace}
+.reel-controls button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.reel-controls button:hover,.reel-controls button:focus-visible{background:#ffffff25}
+.reel-controls svg{width:16px}
+.reel-track{height:2px;width:clamp(42px,8vw,120px);background:#ffffff45;margin-left:12px}
+.reel-track i{display:block;height:100%;background:#eee7ff;transform-origin:left;animation:reel-time 10s linear forwards}
+.reel[data-paused=true] :is(.current,i){animation-play-state:paused}
+@keyframes reel-time{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes reel-push{to{transform:scale(1.07)}}
+@keyframes journal-enter{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+  main{animation:journal-enter .36s ease-out backwards}
+  :where(button,a){transition:color .2s,background-color .2s,scale .16s}
+  :where(button,a):active{scale:.97}
+  @supports(animation-timeline:view()){
+    :is(.archive-home main article,.journal-section,.film-strip-figure,.editor-ui article){
+      animation:journal-enter linear both;animation-timeline:view();animation-range:entry 0% entry 16%
+    }
+  }
+}
+@media(max-width:640px){
+  .reel-controls{right:auto;left:1.25rem;bottom:1.25rem}
+  .archive-hero .reel-images img{transition-duration:.65s}
+}
+@media(prefers-reduced-motion:reduce){
+  .archive-hero .reel-images img,.reel-track i{animation:none!important;transition:none!important}
+  .reel-track{display:none}
+  html{scroll-behavior:auto}
+}
