@@ -117,7 +117,7 @@ export async function listPublishedMovies(filters: MovieListFilters = {}): Promi
 
   const [countResult, rowsResult] = await Promise.all([
     db().prepare(`SELECT COUNT(*) AS total FROM movies m WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
-    db().prepare(`SELECT id,slug,title,original_title AS originalTitle,poster_path AS posterPath,release_date AS releaseDate,rating,
+    db().prepare(`SELECT id,slug,title,director,runtime,original_title AS originalTitle,poster_path AS posterPath,release_date AS releaseDate,rating,
       length(long_review)>0 AS hasEssay, coalesce(json_extract(editorial_json,'$.teaser'),'') AS teaser,
       coalesce(json_extract(editorial_json,'$.suggested'),tmdb_id IN (489999,411088,1949,1339713)) AS suggested FROM movies m WHERE ${where} ORDER BY ${orderBy}, id DESC LIMIT ? OFFSET ?`)
       .bind(...bindings, PAGE_SIZE, (page - 1) * PAGE_SIZE)

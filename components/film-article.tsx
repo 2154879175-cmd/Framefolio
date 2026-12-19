@@ -1,3 +1,4 @@
+import {ArchiveReturn} from "./archive-return";
 import {chapterLabels} from "@/lib/chapters";
 import {ReadingGuide} from "@/components/reading-guide";
 import {FilmChapters} from "@/components/film-chapters";
@@ -18,6 +19,7 @@ export function FilmArticle({movie}:{movie:Movie}) {
     <div className="movie-journal">
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-5 pb-20 pt-7 sm:px-8 lg:px-12">
+        <ArchiveReturn />
         <a href="/" className="journal-back inline-flex items-center gap-2 text-sm"><ArrowLeft aria-hidden="true" className="size-4" />返回电影墙 / Back to archive</a>
         <article>
           <header className="journal-cover mt-7 grid gap-8 p-6 sm:p-9 lg:grid-cols-[260px_1fr] lg:gap-12 lg:p-12">

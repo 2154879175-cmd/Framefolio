@@ -1,3 +1,4 @@
+import {covers} from "@/lib/covers";
 import {HeroReel} from "@/components/hero-reel";
 import { FilmStrip, OrbitDecoration } from "@/components/film-decorations";
 import { SiteHeader } from "@/components/site-header";
@@ -27,7 +28,7 @@ export default async function Home({
   const sort = ["watched", "rating", "release"].includes(single(raw.sort)) ? single(raw.sort) : "watched";
   const page = Math.max(1, Number.parseInt(single(raw.page), 10) || 1);
 
-  const [archive, genres] = await Promise.all([
+  const [archive, genres, featured] = await Promise.all([
     listPublishedMovies({
       query,
       genre,
@@ -35,7 +36,7 @@ export default async function Home({
       sort: sort as "watched" | "rating" | "release",
       page,
     }),
-    listGenres(),
+    listGenres(), covers(),
   ]);
   const filtered = Boolean(query || genre || rating);
 
@@ -43,9 +44,9 @@ export default async function Home({
     <div className="archive-home">
       <section className="archive-hero relative isolate overflow-hidden text-white">
         <SiteHeader overlay />
-        <HeroReel />
+        <HeroReel featured={featured} />
         <div className="archive-hero-shade absolute inset-0 -z-10" />
-        <div className="mx-auto max-w-[1500px] px-5 pb-24 pt-40 sm:px-8 sm:pb-20 sm:pt-48 lg:px-12">
+        <div className="mx-auto max-w-[1500px] px-5 pb-44 pt-40 sm:px-8 sm:pb-44 lg:pb-28 sm:pt-48 lg:px-12">
           <p className="text-xs uppercase tracking-[0.28em] text-violet-200">A personal film journal</p>
           <h1 className="mt-5 max-w-4xl text-4xl font-semibold uppercase leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">Films stay.<br />Stories unfold.</h1>
           <p className="mt-6 max-w-xl text-sm leading-7 text-white/75 sm:text-base">A collection of films, personal reviews, and the moments that linger long after the credits roll.</p>
@@ -73,7 +74,7 @@ export default async function Home({
 
         {archive.movies.length ? (
           <>
-            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            <div key={JSON.stringify([query,genre,rating,sort,page])} className="film-results mt-8 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {archive.movies.map((movie, index) => (
                 <MovieCard key={movie.id} movie={movie} priority={index < 6} />
               ))}

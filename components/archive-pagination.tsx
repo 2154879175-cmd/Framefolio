@@ -15,7 +15,7 @@ export function ArchivePagination({
   const href = (nextPage: number) => {
     const next = new URLSearchParams(params);
     next.set("page", String(nextPage));
-    return `/?${next}`;
+    return `/?${next}#film-archive`;
   };
 
   return (

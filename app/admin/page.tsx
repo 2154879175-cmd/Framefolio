@@ -1,3 +1,5 @@
+import {CoverPicker} from "@/components/admin/covers";
+import {pins} from "@/lib/covers";
 import {Backups} from "@/components/admin/backups";
 import type { Metadata } from "next";
 
@@ -18,6 +20,8 @@ export default async function AdminPage() {
   const user = await requireOwner("/admin");
   await importInitialArchive();
   const movies = await listAdminMovies();
+  const films=movies.filter(m=>m.status==="published").map(({id,title})=>({id,title}));
+  const selected=(await pins()).filter(p=>films.some(f=>f.id===p.id));
 
   return (
     <main className="editor-ui mx-auto max-w-6xl px-5 pb-24 pt-8 sm:px-8 lg:px-12">
@@ -35,6 +39,7 @@ export default async function AdminPage() {
       </header>
 
       <a className="reading-guide block mt-8 text-xl" href="/admin/diary">观影片单 / Film diary　·　看过 / Watched　·　想看 / Watchlist ↗</a>
+      <CoverPicker films={films} ids={selected.map(p=>p.id)}/>
       <div className="mt-8"><MovieSearch /></div>
 
       <Backups />

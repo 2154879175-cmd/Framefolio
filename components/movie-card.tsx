@@ -3,15 +3,16 @@ import { MoviePoster } from "@/components/movie-poster";
 
 export function MovieCard({ movie, priority = false }: { movie: Card; priority?: boolean }) {
   return (
-    <article className="group min-w-0">
+    <article id={"card-"+movie.slug} className="group min-w-0">
       <a href={`/movie/${movie.slug}`} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-        <div className="archive-poster overflow-hidden bg-zinc-900">
+        <div className="archive-poster relative overflow-hidden bg-zinc-900">
           <MoviePoster
             path={movie.posterPath}
             title={movie.title}
             priority={priority}
             className="w-full transition duration-500 group-hover:scale-[1.025] group-hover:opacity-90"
           />
+          <span className="poster-credit">{movie.director}{movie.runtime ? " · "+movie.runtime+" min":""}</span>
         </div>
         <div className="flex items-start justify-between gap-3 pt-3">
           <div className="min-w-0">

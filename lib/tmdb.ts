@@ -208,3 +208,8 @@ export async function artwork(id:number){
   const images=await tmdbFetch<{backdrops?:TmdbBackdrop[];posters?:TmdbBackdrop[]}>("/movie/"+id+"/images",1);
   return {stills:selectFilmImages(images.backdrops,15), posters:(images.posters||[]).slice(0,10).map(p=>p.file_path)};
 }
+
+export async function coverInfo(id:number){
+  const film=await tmdbFetch<TmdbDetails>("/movie/"+id+"?language=en-US&append_to_response=credits,images&include_image_language=null",1);
+  return {title:film.title,director:film.credits?.crew?.find(p=>p.job==="Director")?.name,image:selectFilmImages(film.images?.backdrops,1)[0]};
+}

@@ -17,7 +17,7 @@ export type Editorial = {
 };
 export type Copy = Pick<Movie, "rating"|"watchedOn"|"shortReview"|"longReview"|"containsSpoilers"|"overview"|"posterPath"|"stills"|"editorial">;
 export type StudioMovie = Movie & { revision:number; draft:Copy|null; history:{time:string; copy:Copy}[] };
-export type Card = Pick<Movie,"id"|"slug"|"title"|"originalTitle"|"posterPath"|"releaseDate"|"rating"> & {suggested:boolean;teaser:string;hasEssay:boolean};
+export type Card = Pick<Movie,"director"|"runtime"|"id"|"slug"|"title"|"originalTitle"|"posterPath"|"releaseDate"|"rating"> & {suggested:boolean;teaser:string;hasEssay:boolean};
 export type Movie = {
   editorial: Editorial;
   id: number;

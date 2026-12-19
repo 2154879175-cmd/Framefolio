@@ -13,7 +13,7 @@ export function FilterForm({
   values: { query: string; genre: string; rating: string; sort: string };
 }) {
   return (
-    <form action="/" className="grid gap-3 border-y border-white/15 py-5 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_auto_auto_auto]">
+    <form action="/#film-archive" className="grid gap-3 border-y border-white/15 py-5 sm:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_auto_auto_auto]">
       <label className="relative block">
         <span className="sr-only">Search by title</span>
         <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" />
