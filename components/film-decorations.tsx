@@ -1,3 +1,4 @@
+import {StillGallery} from "./still-gallery";
 import type {FrameNote} from "@/lib/types";
 import { FilmFrame } from "@/components/film-frame";
 import frames from "@/data/archive/stills.json";
@@ -10,9 +11,9 @@ export function FilmStrip({ tmdbId, title, stills, notes=[] }: { notes?:FrameNot
   if (!paths.length) return null;
   return (
     <figure className="film-strip-figure">
-      <div className="film-strip" style={{gridTemplateColumns:"repeat("+paths.length+",minmax(0,1fr))"}}>
+      {title ? <StillGallery paths={paths} title={title}/> : <div className="film-strip" style={{gridTemplateColumns:"repeat("+paths.length+",minmax(0,1fr))"}}>
         {paths.map((path, index) => <div className="film-strip-frame" key={path}><FilmFrame key={paths[index] ?? index} src={paths[index]} alt={title ? `${title} · 电影画面 / Film frame ${index + 1}` : "电影画面 / Film frame"} /><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span></div>)}
-      </div>
+      </div>}
       <figcaption><span>画面拾遗 / Frames that stay</span><span>TMDB · 35mm inspired</span></figcaption>
       {paths.map((path,i)=>{
         const note=notes.find(n=>n.path===path);

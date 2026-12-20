@@ -1,3 +1,4 @@
+import {JournalReader} from "./journal-reader";
 import {ArchiveReturn} from "./archive-return";
 import {chapterLabels} from "@/lib/chapters";
 import {ReadingGuide} from "@/components/reading-guide";
@@ -17,6 +18,7 @@ export function FilmArticle({movie}:{movie:Movie}) {
   const info=movie.editorial;
   return (
     <div className="movie-journal">
+      <JournalReader />
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-5 pb-20 pt-7 sm:px-8 lg:px-12">
         <ArchiveReturn />
@@ -49,10 +51,10 @@ export function FilmArticle({movie}:{movie:Movie}) {
             <nav id="contents" className="reading-index" aria-label="阅读目录 / Contents">
               <strong>阅读目录 / Contents</strong>
               {movie.shortReview && <a href="#short-review">短评 / Short review</a>}
-              {movie.longReview && <a href="#full-review">长评 / Full review</a>}
               {movie.overview && <a href="#synopsis">简介 / Synopsis</a>}
               {info.background && <a href="#background">创作背景 / Background</a>}
               {info.chapters?.map((c,i)=><a key={c.id} href={"#chapter-"+c.id}>{i+1} · {c.spoiler?chapterLabels[c.kind]+" · 剧透 / Spoilers":c.title.trim()||chapterLabels[c.kind]}</a>)}
+              {movie.longReview && <a href="#full-review">长评 / Full review</a>}
             </nav>
             <ReadingGuide info={info}/>
             <p className="journal-eyebrow mb-4">{info.ai?"AI 辅助撰写 / AI-assisted":"个人撰写 / Personal notes"}</p>
@@ -67,7 +69,7 @@ export function FilmArticle({movie}:{movie:Movie}) {
             </section>}
             {info.sources && <section className="journal-section text-sm leading-7 break-words"><h2 className="journal-eyebrow mb-4">参考阅读 / Sources</h2>{info.sources.split("\n").map((line,i)=><p key={i}>{line.split(/(https?:\/\/[^\s，。；）]+)/g).map((part,j)=>j%2?<a className="underline" key={j} href={part} target="_blank" rel="noopener noreferrer">原文 / Source ↗</a>:part)}</p>)}</section>}
             <a href="#contents" className="journal-back mt-8 inline-block text-sm">↑ 返回目录 / Contents</a>
-            <footer className="journal-end mt-14 pt-7"><CinemaSketch /><span aria-hidden="true">✦</span><p className="mt-3 text-xs tracking-wide">散场之后，故事仍在。 / The story stays after the credits.</p><a href="/" className="journal-back mt-5 inline-block text-sm">返回电影墙 / Back to archive</a></footer>
+            <footer className="journal-end mt-14 pt-7"><CinemaSketch /><strong className="end-title">终映 / The End</strong><span aria-hidden="true">✦</span><p className="mt-3 text-xs tracking-wide">散场之后，故事仍在。 / The story stays after the credits.</p><a href="/" className="journal-back mt-5 inline-block text-sm">返回电影墙 / Back to archive</a></footer>
           </div>
         </article>
       </main>

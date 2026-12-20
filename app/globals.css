@@ -300,3 +300,40 @@ a, button, input, select, textarea { outline-offset: 3px; }
  @view-transition{navigation:auto}
  ::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
 }
+
+.movie-journal{--ink:#594362}
+.movie-journal .journal-cover{background:linear-gradient(130deg,#fcfaf6,color-mix(in srgb,var(--ink) 10%,#fcfaf6))}
+.movie-journal :is(.journal-score,.journal-eyebrow,.end-title){color:var(--ink)}
+.journal-progress{position:fixed;inset:0 0 auto;height:4px;z-index:60;transform:scaleX(0);transform-origin:left;background:var(--ink)}
+.movie-journal .reading-index{position:sticky;top:0;z-index:10;flex-wrap:nowrap;overflow-x:auto;padding:.6rem 0;background:#f5f2ed;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.movie-journal .reading-index>*{flex:none;width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.movie-journal .reading-index a{max-width:80%;display:block;line-height:30px}
+.reading-index a[aria-current]{color:white;background:var(--ink)}
+.movie-journal .journal-reading [id]{scroll-margin-top:5.5rem}
+.movie-journal .film-strip{background:var(--ink)}
+button.film-strip-frame{cursor:zoom-in}
+button.film-strip-frame:focus-visible{outline:3px solid white;outline-offset:1px}
+.end-title{display:block;font:italic 1.65rem Georgia,KaiTi,serif;letter-spacing:.08em;margin-bottom:.5rem}
+html:has(.still-viewer[open]){overflow:hidden}
+.still-viewer[open]{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#19171f;color:white;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+.still-viewer button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;cursor:pointer}
+.still-viewer button:hover{background:#ffffff20}
+.still-close{justify-self:end;margin:.4rem}
+.still-stage{min-height:0;touch-action:pan-y pinch-zoom;display:grid;place-items:center;grid-template:100% / 100%}
+.still-stage img{width:100%;height:100%;object-fit:contain}
+.still-actions{display:flex;align-items:center;justify-content:center;gap:1rem;min-height:64px;font-size:.9rem}
+@keyframes reel-feed{to{background-position:40px 0}}
+@keyframes cover-drift{to{translate:0 24px}}
+@media(prefers-reduced-motion:no-preference){
+ html:has(.movie-journal){scroll-behavior:smooth}
+ .still-stage img{animation:journal-enter .25s ease-out}
+ button.film-strip-frame img{transition:scale .45s,filter .45s}
+ button.film-strip-frame:is(:hover,:focus-visible) img{scale:1.06;filter:none}
+ .film-strip:has(button:is(:hover,:focus-visible))::before,.film-strip:has(button:is(:hover,:focus-visible))::after{animation:reel-feed .75s linear}
+ @supports(animation-timeline:view()){
+  .journal-end .cinema-sketch,.end-title{animation:journal-enter linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
+  @media(min-width:1024px){
+   .journal-poster{animation:cover-drift linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+  }
+ }
+}
