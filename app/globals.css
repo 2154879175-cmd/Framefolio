@@ -337,3 +337,28 @@ html:has(.still-viewer[open]){overflow:hidden}
   }
  }
 }
+
+.dna{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dna a{color:#63426f;text-decoration:underline;text-underline-offset:4px}
+.dna-summary,.dna-grid{display:grid;gap:1rem;margin-bottom:1rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dna-summary{padding:1.5rem;color:#fffaf4;background:linear-gradient(115deg,#392e45,#654e71);border-radius:6px 36px}
+.dna-summary dd{font:clamp(1.5rem,3vw,2.2rem) Georgia,serif;margin-top:.6rem}
+.dna section{background:#fffcf8;border-radius:6px 28px;padding:clamp(.9rem,2vw,1.6rem);box-shadow:0 10px 32px #523c5a09}
+.dna h2{font-size:1.4rem;line-height:1.4;margin-bottom:.8rem}
+.dna section p,.dna dt,.dna button,.dna table,.dna-bar{font-size:.9rem;line-height:1.6}
+.dna section p{color:#62566b}
+.dna button{border:1px solid #b5a7bc;padding:.5rem .75rem;border-radius:2rem;cursor:pointer}
+.dna button[aria-pressed=true]{background:#594263;color:white}
+.dna table{width:100%;margin-top:1rem;border-collapse:collapse}
+.dna :is(td,th){text-align:right;padding:.6rem .2rem;border-bottom:1px solid #e7dfea}
+.dna :is(td,th):first-child{text-align:left;width:40%}
+.dna th{position:sticky;top:0;background:#fffcf8}
+.dna-bar{display:grid;grid-template-columns:4rem 1fr 3rem;align-items:center;margin:.55rem 0}
+.dna-bar b{text-align:right}
+.dna-bar div{height:.55rem;border-radius:1rem;background:#eee7ef}
+.dna-bar div div{background:linear-gradient(90deg,#a189ad,#674776)}
+.dna details{padding:.8rem 0;border-top:1px solid #e7dfea}
+.dna summary{cursor:pointer}
+.dna details p{margin:.6rem 0;max-height:14rem;overflow:auto}
+@media(min-width:840px){.dna-summary{grid-template-columns:1fr 1.5fr 1fr 1fr 1fr}}
+@media(max-width:839px){.dna-grid{grid-template-columns:minmax(0,1fr)}}
