@@ -362,3 +362,24 @@ html:has(.still-viewer[open]){overflow:hidden}
 .dna details p{margin:.6rem 0;max-height:14rem;overflow:auto}
 @media(min-width:840px){.dna-summary{grid-template-columns:1fr 1.5fr 1fr 1fr 1fr}}
 @media(max-width:839px){.dna-grid{grid-template-columns:minmax(0,1fr)}}
+
+.folio{max-width:1050px;margin:auto;padding:3rem 5%;color:#392d42;overflow-wrap:anywhere}
+.folio h1{font:clamp(2rem,5vw,4rem) Georgia,KaiTi,serif;margin:2rem 0}
+.folio h2,.film-list h2{font-size:1.55rem;margin:1.2rem 0}
+.folio section,.film-list{background:#fffaf5;border-radius:5px 32px;padding:clamp(1rem,4vw,3rem);margin:1.5rem 0}
+.folio a{text-decoration:underline;text-underline-offset:.3rem}
+.folio :is(button,input,select,textarea),.film-list button{max-width:100%;border:1px solid #b6a5bd;padding:.55rem;border-radius:.65rem;margin:.35rem .2rem}
+.folio fieldset{min-width:0}
+.folio label,.folio textarea{display:block}
+.folio textarea{width:98%;min-height:7rem}
+.folio button,.film-list button{background:#54415b;color:#fff;cursor:pointer}
+.folio button:disabled{opacity:.5}
+.folio svg g[role=button],.dna .heat button:enabled{cursor:pointer}
+.issue{border-top:6px solid;white-space:pre-wrap;line-height:2;margin-bottom:4rem}
+.issue header{padding:10% 5%;color:white;background-size:cover;background-position:center;margin-bottom:2rem}
+.issue header h2{font-size:clamp(2rem,5vw,4rem)}
+.issue img{width:100%;aspect-ratio:2;object-fit:cover;margin-bottom:1rem}
+.dna .heat{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;margin:1.2rem 0}
+.dna .heat button{padding:0;border:none;border-radius:3px}
+.film-list{margin:auto;max-width:min(90vw,560px);max-height:80vh;color:#44324b}
+.film-list::backdrop{background:#20132980}

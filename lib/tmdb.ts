@@ -13,7 +13,8 @@ type TmdbDetails = {
   overview?: string;
   poster_path?: string | null;
   runtime?: number | null;
-  production_countries?: { name: string }[];
+  belongs_to_collection?: {name:string};
+  production_countries?: { iso_3166_1:string; name: string }[];
   genres?: { id: number; name: string }[];
   images?: { backdrops?: TmdbBackdrop[] };
   credits?: {
@@ -28,7 +29,7 @@ export type TmdbMovieSnapshot = {
   title: string;
   originalTitle: string;
   releaseDate: string | null;
-  countries: string[];
+  countries: string[]; countryCodes?:string[];
   runtime: number | null;
   overview: string;
   posterPath: string | null;
@@ -174,6 +175,7 @@ export async function getTmdbMovieSnapshot(tmdbId: number): Promise<TmdbMovieSna
     title: movie.title || movie.original_title || "未命名电影",
     originalTitle: movie.original_title || movie.title || "未命名电影",
     releaseDate: movie.release_date || null,
+    countryCodes:movie.production_countries?.map(c=>c.iso_3166_1).filter(Boolean)??[],
     countries: (movie.production_countries ?? []).map((country) => country.name),
     runtime: movie.runtime ?? null,
     overview: movie.overview || "",
@@ -212,4 +214,9 @@ export async function artwork(id:number){
 export async function coverInfo(id:number){
   const film=await tmdbFetch<TmdbDetails>("/movie/"+id+"?language=en-US&append_to_response=credits,images&include_image_language=null",1);
   return {title:film.title,director:film.credits?.crew?.find(p=>p.job==="Director")?.name,image:selectFilmImages(film.images?.backdrops,1)[0]};
+}
+
+export async function networkCredits(id:number){
+  const film=await tmdbFetch<TmdbDetails>("/movie/"+id+"?language=zh-CN&append_to_response=credits",1);
+  return {writers:[...new Set(film.credits?.crew?.filter(p=>["Writer","Screenplay","Story"].includes(p.job)).map(p=>p.name))].slice(0,8),series:film.belongs_to_collection?.name||""};
 }

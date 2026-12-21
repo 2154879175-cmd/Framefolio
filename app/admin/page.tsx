@@ -39,7 +39,7 @@ export default async function AdminPage() {
       </header>
 
       <a className="reading-guide block mt-8 text-xl" href="/admin/diary">观影片单 / Film diary　·　看过 / Watched　·　想看 / Watchlist ↗</a>
-      <a className="my-5 inline-block border-b py-2 text-lg" href="/admin/dna">观影偏好 / Cinema DNA</a>
+      <a className="my-5 inline-block border-b py-2 text-lg" href="/admin/dna">观影偏好 / Cinema DNA</a>　<a href="/admin/tonight">今晚看什么 / Tonight’s Film</a>　<a href="/admin/studio">专题策展 / Studio</a>
       <CoverPicker films={films} ids={selected.map(p=>p.id)}/>
       <div className="mt-8"><MovieSearch /></div>
 

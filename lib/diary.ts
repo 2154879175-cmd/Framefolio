@@ -1,5 +1,5 @@
 export type Film = {
-  note?:string; tmdbId:number; title:string; originalTitle:string; releaseDate:string|null; posterPath:string|null;
+  countries?:string[]; note?:string; tmdbId:number; title:string; originalTitle:string; releaseDate:string|null; posterPath:string|null;
   director:string; cast:string[]; genres:string[]; runtime:number|null;
 };
 export type Entry = Film & {shelf:"watched"|"planned"|"pending"; rating:number|null; watchedOn:string|null};
@@ -10,7 +10,7 @@ export function validFilm(v:Film) {
     [v.title,v.originalTitle,v.director].every(x=>typeof x==="string"&&x.length<=700) &&
     (v.posterPath===null||typeof v.posterPath==="string"&&/^\/[\w-]+\.(jpg|webp|png)$/.test(v.posterPath)) &&
     (v.releaseDate===null||typeof v.releaseDate==="string"&&v.releaseDate.length<=10) &&
-    (v.runtime===null||Number.isInteger(v.runtime)) && names(v.cast) && names(v.genres);
+    (v.runtime===null||Number.isInteger(v.runtime)) && (v.countries===undefined||names(v.countries)) && names(v.cast) && names(v.genres);
 }
 
 export function validEntry({shelf,rating,watchedOn}:Entry) {

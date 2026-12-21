@@ -206,7 +206,7 @@ test("diary requires ownership and keeps ratings optional, private and duplicate
    'cloudflare:workers':{env:{DB:f.db}},
    '@/lib/admin-auth':{getOwnerApiAccess:async()=>({ok:owner,status:403})},
    '@/lib/diary':diary,
-   '@/lib/tmdb':{getTmdbMovieSnapshot:async()=>snapshot()}
+   '@/lib/tmdb':{getTmdbMovieSnapshot:async()=>({...snapshot(),countryCodes:['CN']})}
  };
  await mod.link(name=>new SyntheticModule(Object.keys(bindings[name]),function(){
    for(const [key,val] of Object.entries(bindings[name]))this.setExport(key,val);
@@ -226,12 +226,22 @@ test("diary requires ownership and keeps ratings optional, private and duplicate
    const edit={...entry,action:'edit',rating:8.6,watchedOn:'2026-12-01'};
    assert.equal((await post(edit)).status,200);
    assert.equal((await post({...edit,rating:8.66})).status,400);
+   assert.equal((await post({...entry,action:'countries'})).status,200);
+   const [enriched]=await (await GET()).json();
+   assert.deepEqual(enriched.countries,['CN']);
+   assert.equal(enriched.rating,8.6);
+   assert.equal(enriched.watchedOn,edit.watchedOn);
+   assert.equal((await post({...edit,action:'watched'})).status,409);
    assert.equal((await (await post(list)).json()).added,0);
    assert.equal((await (await GET()).json())[0].rating,8.6);
    assert.equal((await f.api.listPublishedMovies()).total,0);
    assert.equal((await post({...entry,action:'remove'})).status,200);
    assert.equal((await post({...entry,action:'add',shelf:'planned'})).status,200);
    assert.equal((await (await GET()).json())[0].shelf,'planned');
+   assert.equal((await post({...edit,action:'watched',rating:null})).status,200);
+   const [seen]=await (await GET()).json();
+   assert.equal(seen.rating,null);
+   assert.equal(seen.watchedOn,edit.watchedOn);
    assert.equal((await post({...entry,action:'edit'})).status,200);
    assert.equal((await (await GET()).json())[0].shelf,'watched');
  }finally{f.database.close()}

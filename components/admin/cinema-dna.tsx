@@ -1,5 +1,6 @@
 "use client";
 
+import {Journey} from "./journey";
 import {useEffect,useState} from "react";
 import {cinemaDNA,favorites,type Group} from "@/lib/cinema-dna";
 import {genreLabels} from "@/lib/genre-labels";
@@ -57,14 +58,15 @@ function Ranking({rows,title,genres=false}:{rows:Group[];title:string;genres?:bo
 }
 
 export function CinemaDNA(){
-  const [data,setData]=useState<Stats|null>(null);
+  const [films,setFilms]=useState<import("@/lib/diary").Entry[]|null>(null);
+  const data=films&&cinemaDNA(films);
   const [failed,fail]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
     fetch("/api/admin/diary",{cache:"no-store",signal:controller.signal})
       .then(async res=>{
         if(!res.ok)throw Error();
-        setData(cinemaDNA(await res.json()));
+        setFilms(await res.json());
       }).catch(()=>{if(!controller.signal.aborted)fail(true)});
     return ()=>controller.abort();
   },[]);
@@ -93,6 +95,7 @@ export function CinemaDNA(){
       <Ranking rows={data.directors} title="导演 / Directors"/>
       <Ranking rows={data.actors} title="主演 / Cast"/>
     </div>
+    <Journey films={films!.filter(f=>f.shelf==="watched")}/>
     <section><h2>缺失资料 / Missing data</h2>
       {(Object.keys(gaps) as (keyof typeof gaps)[]).map(key=><details key={key}>
         <summary>{gaps[key]} · {missing[key].length}</summary>
