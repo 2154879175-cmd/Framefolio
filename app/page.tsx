@@ -1,3 +1,5 @@
+import {Opening,Marquee} from "@/components/opening";
+import {filmTitles} from "@/lib/movies";
 import {covers} from "@/lib/covers";
 import {HeroReel} from "@/components/hero-reel";
 import { FilmStrip, OrbitDecoration } from "@/components/film-decorations";
@@ -28,7 +30,7 @@ export default async function Home({
   const sort = ["watched", "rating", "release"].includes(single(raw.sort)) ? single(raw.sort) : "watched";
   const page = Math.max(1, Number.parseInt(single(raw.page), 10) || 1);
 
-  const [archive, genres, featured] = await Promise.all([
+  const [archive, genres, featured, titles] = await Promise.all([
     listPublishedMovies({
       query,
       genre,
@@ -36,23 +38,24 @@ export default async function Home({
       sort: sort as "watched" | "rating" | "release",
       page,
     }),
-    listGenres(), covers(),
+    listGenres(), covers(), filmTitles(),
   ]);
   const filtered = Boolean(query || genre || rating);
 
   return (
     <div className="archive-home">
+      <SiteHeader overlay />
       <section className="archive-hero relative isolate overflow-hidden text-white">
-        <SiteHeader overlay />
         <HeroReel featured={featured} />
         <div className="archive-hero-shade absolute inset-0 -z-10" />
         <div className="mx-auto max-w-[1500px] px-5 pb-44 pt-40 sm:px-8 sm:pb-44 lg:pb-28 sm:pt-48 lg:px-12">
           <p className="text-xs uppercase tracking-[0.28em] text-violet-200">A personal film journal</p>
-          <h1 className="mt-5 max-w-4xl text-4xl font-semibold uppercase leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">Films stay.<br />Stories unfold.</h1>
+          <Opening/>
           <p className="mt-6 max-w-xl text-sm leading-7 text-white/75 sm:text-base">A collection of films, personal reviews, and the moments that linger long after the credits roll.</p>
-          <a href="#film-archive" className="mt-8 inline-flex items-center gap-3 border-b border-white/50 pb-2 text-xs uppercase tracking-[0.18em] hover:border-white">Explore the archive <span aria-hidden="true">↓</span></a>
+          <a href="#film-archive" className="mt-8 inline-flex items-center gap-3 explore-link pb-2 text-xs uppercase tracking-[0.18em] hover:border-white">Explore the archive <span aria-hidden="true">↓</span></a>
         </div>
       </section>
+      <Marquee titles={titles}/>
       <main id="film-archive" className="mx-auto max-w-[1500px] scroll-mt-6 px-5 pb-20 pt-9 sm:px-8 lg:px-12 lg:pt-12">
         {single(raw.notice) === "not-owner" && (
           <div className="mb-6 border border-white/20 bg-zinc-900 px-4 py-3 text-sm text-zinc-300" role="status">

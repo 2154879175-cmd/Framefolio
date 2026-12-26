@@ -248,3 +248,8 @@ async function fillMissingFilmImages(id: number) {
     // Image outages must not discard a saved review. The next publication retries.
   }
 }
+
+export async function filmTitles(){
+  const rows=await db().prepare("SELECT slug,coalesce(nullif(original_title,''),title) AS title FROM movies WHERE status='published' ORDER BY release_date DESC,id DESC LIMIT 60").all<{slug:string;title:string}>();
+  return rows.results;
+}
