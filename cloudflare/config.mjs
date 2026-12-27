@@ -1,5 +1,6 @@
 import fs from "node:fs";
-const id=process.env.D1_DATABASE_ID;
+// Workers Builds can use the existing production binding without dashboard variables.
+const id=process.env.D1_DATABASE_ID ?? "51310edf-d5b9-4a31-8699-89b8850705b2";
 if(!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id||""))throw Error("D1_DATABASE_ID required");
 const dir="dist/server/";
 const built=JSON.parse(fs.readFileSync(dir+"wrangler.json"));
