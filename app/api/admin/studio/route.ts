@@ -1,4 +1,4 @@
-import {env} from "cloudflare:workers";
+import {privateStorage} from "@/lib/private-storage";
 import {getOwnerApiAccess} from "@/lib/admin-auth";
 import {networkCredits} from "@/lib/tmdb";
 import {key,nodes,studio} from "@/lib/studio";
@@ -17,6 +17,6 @@ export async function POST(req:Request){
       (!i.published||i.title.trim()&&i.items.length&&i.items.every(item=>films.some(f=>f.id===item.id))))||
     !Object.entries(body.credits).every(([id,c])=>/^\d+$/.test(id)&&strings(c.writers)&&strings(c.themes)&&typeof c.series==="string"&&Object.keys(c).every(k=>["writers","themes","series"].includes(k))))
     return new Response(null,{status:400});
-  await env.BUCKET!.put(key,JSON.stringify({issues:body.issues,credits:body.credits}));
+  await privateStorage().put(key,JSON.stringify({issues:body.issues,credits:body.credits}));
   return new Response(null,{status:204});
 }

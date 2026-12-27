@@ -1,3 +1,4 @@
+import {privateStorage} from "@/lib/private-storage";
 import {env} from "cloudflare:workers";
 import {cached} from "./media";
 import {coverInfo} from "./tmdb";
@@ -10,18 +11,18 @@ const local:Record<number,string>={
   489999:"Aneesh Chaganty",411088:"Oriol Paulo",1339713:"Curry Barker"
 };
 export async function pins(){
-  const file=await env.BUCKET?.get(key);
+  const file=await privateStorage()?.get(key);
   return file?file.json<Pin[]>():[];
 }
 export async function savePins(ids:number[]){
-  if(!env.BUCKET) throw Error("Storage unavailable");
+
   const data=await Promise.all(ids.map(async id=>{
     const film=await env.DB!.prepare("SELECT tmdb_id FROM movies WHERE id=? AND status='published'").bind(id).first<{tmdb_id:number}>();
     if(!film)return null;
     return {id,...await coverInfo(film.tmdb_id).catch(()=>({}))};
   }));
   if(data.includes(null))return false;
-  await env.BUCKET.put(key,JSON.stringify(data));
+  await privateStorage().put(key,JSON.stringify(data));
   return true;
 }
 export async function covers(){

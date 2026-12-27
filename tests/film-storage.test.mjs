@@ -103,7 +103,7 @@ test('private backups enforce owner access, restore films and keep rollback copy
  };
  let owner=false;
  const mod=new SourceTextModule(stripTypeScriptTypes(readFileSync('app/api/admin/backups/route.ts','utf8')));
- await mod.link(name=>name==='cloudflare:workers'
+ await mod.link(name=>name==='@/lib/private-storage'?new SyntheticModule(['privateStorage'],function(){this.setExport('privateStorage',()=>bucket)}):name==='cloudflare:workers'
    ?new SyntheticModule(['env'],function(){this.setExport('env',{DB:{...f.db,batch:async stmts=>Promise.all(stmts.map((s,i)=>stmts.length===3?s.all():s.run()))},BUCKET:bucket})})
    :new SyntheticModule(['getOwnerApiAccess'],function(){this.setExport('getOwnerApiAccess',async()=>({ok:owner,status:403}))}));
  await mod.evaluate();

@@ -1,0 +1,46 @@
+name: Framefolio production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: framefolio-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.FRAMEFOLIO_READY == 'verified'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --include=optional
+      - run: npm test
+      - run: node node_modules/typescript/bin/tsc --noEmit
+      - run: npm run build
+      - name: Prepare Worker
+        env:
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+        run: |
+          node cloudflare/config.mjs
+          node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config dist/server/cloudflare.json
+      - name: Verify migration and deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -eu
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          cf() { node node_modules/wrangler/bin/wrangler.js "$@" --config dist/server/cloudflare.json; }
+          cf d1 execute framefolio --remote --command "SELECT id FROM framefolio_import_guard WHERE id=1" --json > "$RUNNER_TEMP/check.json"
+          node -e "if(require(process.env.RUNNER_TEMP+'/check.json')[0]?.results?.[0]?.id!==1)process.exit(1)"
+          cf d1 migrations apply framefolio --remote
+          cf deploy --keep-vars

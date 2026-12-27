@@ -1,3 +1,4 @@
+import {privateStorage} from "@/lib/private-storage";
 import {env} from "cloudflare:workers";
 import {getOwnerApiAccess} from "@/lib/admin-auth";
 
@@ -8,7 +9,7 @@ const valid=(name:string)=>/^private\/archive\/\d{13}-[\da-f-]{36}\.json$/.test(
 export async function GET(req:Request){
   const access=await getOwnerApiAccess();
   if(!access.ok)return new Response(null,{status:access.status});
-  const bucket=env.BUCKET;
+  const bucket=privateStorage();
   if(!bucket)return new Response(null,{status:503});
   const key=new URL(req.url).searchParams.get("key");
   if(!key){
@@ -23,7 +24,7 @@ export async function GET(req:Request){
 export async function POST(req:Request){
   const access=await getOwnerApiAccess();
   if(!access.ok)return new Response(null,{status:access.status});
-  const db=env.DB,bucket=env.BUCKET;
+  const db=env.DB,bucket=privateStorage();
   if(!bucket||!db)return new Response(null,{status:503});
   if(req.headers.get("Content-Type")!=="application/json")return new Response(null,{status:415});
   const {restore}=await req.json() as {restore?:string};

@@ -1,10 +1,11 @@
+import {privateStorage} from "@/lib/private-storage";
 import {env} from "cloudflare:workers";
 import {cached} from "./media";
 import {seeds,type Studio,type NodeFilm} from "./discovery";
 import frames from "@/data/archive/stills.json";
 export const key="private/film-studio.json";
 export async function studio():Promise<Studio>{
-  const file=await env.BUCKET!.get(key);
+  const file=await privateStorage().get(key);
   return file?file.json<Studio>():{issues:seeds(),credits:{}};
 }
 export async function nodes(data:Studio){

@@ -50,3 +50,8 @@ next-env.d.ts
 /.Rhistory
 
 framefolio-backup*.json
+
+.dev.vars*
+.wrangler*.log
+*.sqlite*
+/private-migration/
