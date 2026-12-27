@@ -58,7 +58,7 @@ if(process.argv[1]?.endsWith("archive.mjs")){
     const sql=prepare(data);
     if(process.argv[3]){
       const db=schema();
-      db.exec(readFileSync(process.argv[3],"utf8"));
+      db.exec("BEGIN; PRAGMA defer_foreign_keys=ON;"+readFileSync(process.argv[3],"utf8")+";COMMIT;");
       verify(db,data);
       db.close();
     }else{
@@ -66,5 +66,5 @@ if(process.argv[1]?.endsWith("archive.mjs")){
       writeFileSync("private-migration/import.sql",sql,{flag:"wx",mode:0o600});
     }
     console.log("Verified",data.movies.length,"films,",data.genres.length,"genre links,",data.diary.length,"diary records");
-  }catch{console.error("Backup validation failed or destination exists. No remote changes made.");process.exitCode=1}
+  }catch{console.error("Backup validation failed or destination exists. This verifier only reads local files.");process.exitCode=1}
 }
