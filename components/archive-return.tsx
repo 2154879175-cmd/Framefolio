@@ -7,7 +7,7 @@ export function ArchiveReturn(){
     const from=new URL(document.referrer);
     if(from.origin!==location.origin||from.pathname!=="/")return;
     const slug=location.pathname.split("/").pop();
-    document.querySelectorAll<HTMLAnchorElement>(".journal-back").forEach(link=>{
+    document.querySelectorAll<HTMLAnchorElement>('.journal-back[href="/"]').forEach(link=>{
       link.href="/"+from.search+"#card-"+slug;
     });
   },[]);

@@ -94,9 +94,9 @@ export async function listPublishedMovies(filters: MovieListFilters = {}): Promi
   const bindings: unknown[] = [];
 
   if (filters.query?.trim()) {
-    clauses.push("(m.title LIKE ? OR m.original_title LIKE ?)");
+    clauses.push("(m.title LIKE ? OR m.original_title LIKE ? OR m.director LIKE ? OR EXISTS (SELECT 1 FROM json_each(m.cast_json) WHERE value LIKE ?))");
     const query = `%${filters.query.trim()}%`;
-    bindings.push(query, query);
+    bindings.push(query, query, query, query);
   }
   if (filters.genre?.trim()) {
     clauses.push("EXISTS (SELECT 1 FROM movie_genres mg WHERE mg.movie_id = m.id AND mg.name = ?)");
@@ -106,6 +106,18 @@ export async function listPublishedMovies(filters: MovieListFilters = {}): Promi
     clauses.push("m.rating >= ?");
     bindings.push(filters.ratingMin);
   }
+
+  if(filters.decade && /^\d{3}0$/.test(filters.decade)){
+    clauses.push("substr(m.release_date,1,3)=?");
+    bindings.push(filters.decade.slice(0,3));
+  }
+  if(filters.region){
+    clauses.push("EXISTS (SELECT 1 FROM json_each(m.countries_json) WHERE value=?)");
+    bindings.push(filters.region);
+  }
+  if(filters.length==="short")clauses.push("m.runtime>0 AND m.runtime<90");
+  if(filters.length==="medium")clauses.push("m.runtime BETWEEN 90 AND 120");
+  if(filters.length==="long")clauses.push("m.runtime>120");
 
   const orderBy = filters.sort === "rating"
     ? "m.rating DESC, m.updated_at DESC"
@@ -118,7 +130,7 @@ export async function listPublishedMovies(filters: MovieListFilters = {}): Promi
   const [countResult, rowsResult] = await Promise.all([
     db().prepare(`SELECT COUNT(*) AS total FROM movies m WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
     db().prepare(`SELECT id,slug,title,director,runtime,original_title AS originalTitle,poster_path AS posterPath,release_date AS releaseDate,rating,
-      length(long_review)>0 AS hasEssay, coalesce(json_extract(editorial_json,'$.teaser'),'') AS teaser,
+      (SELECT group_concat(name,' · ') FROM movie_genres WHERE movie_id=m.id) AS genreText, substr(short_review,1,70) AS excerpt, length(long_review)>0 AS hasEssay, coalesce(json_extract(editorial_json,'$.teaser'),'') AS teaser,
       coalesce(json_extract(editorial_json,'$.suggested'),tmdb_id IN (489999,411088,1949,1339713)) AS suggested FROM movies m WHERE ${where} ORDER BY ${orderBy}, id DESC LIMIT ? OFFSET ?`)
       .bind(...bindings, PAGE_SIZE, (page - 1) * PAGE_SIZE)
       .all<Omit<import("@/lib/types").Card,"suggested"|"hasEssay"> & {suggested:number;hasEssay:number}>(),
@@ -250,6 +262,17 @@ async function fillMissingFilmImages(id: number) {
 }
 
 export async function filmTitles(){
-  const rows=await db().prepare("SELECT slug,coalesce(nullif(original_title,''),title) AS title FROM movies WHERE status='published' ORDER BY release_date DESC,id DESC LIMIT 60").all<{slug:string;title:string}>();
+  const rows=await db().prepare("SELECT slug,title AS localTitle,coalesce(nullif(original_title,''),title) AS title FROM movies WHERE status='published' ORDER BY release_date DESC,id DESC LIMIT 60").all<{slug:string;title:string;localTitle:string}>();
   return rows.results;
+}
+
+export async function archiveOptions(){
+  const {results}=await db().prepare("SELECT DISTINCT substr(release_date,1,3) prefix, c.value region FROM movies LEFT JOIN json_each(countries_json) c WHERE status='published'").all<{prefix:string;region:string}>();
+  return {
+    regions:[...new Set(results.map(r=>r.region).filter(Boolean))].sort(),
+    decades:[...new Set(results.filter(r=>/^\d{3}$/.test(r.prefix)).map(r=>r.prefix+"0"))].sort().reverse()
+  };
+}
+export async function surprise(){
+  return db().prepare("SELECT slug FROM movies WHERE status='published' ORDER BY random() LIMIT 1").first<{slug:string}>();
 }

@@ -5,6 +5,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const sort = params.get("sort");
   const archive = await listPublishedMovies({
+    region:params.get("region")?.slice(0,100),decade:params.get("decade")??"",length:params.get("length")??"",
     query: params.get("q")?.slice(0, 80) || undefined,
     genre: params.get("genre")?.slice(0, 40) || undefined,
     ratingMin: Number.parseInt(params.get("rating") || "", 10) || undefined,

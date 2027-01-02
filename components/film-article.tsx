@@ -27,7 +27,7 @@ export function FilmArticle({movie}:{movie:Movie}) {
           <header className="journal-cover mt-7 grid gap-8 p-6 sm:p-9 lg:grid-cols-[260px_1fr] lg:gap-12 lg:p-12">
             {movie.genres.some(genre => genre.name === "科幻") && <div className="journal-orbit"><OrbitDecoration /></div>}
             <div className="mx-auto w-full max-w-[260px]">
-              <div className="journal-poster"><MoviePoster path={movie.posterPath} title={movie.title} priority className="w-full" /></div>
+              <div style={{viewTransitionName:"poster-"+movie.id}} className="journal-poster"><MoviePoster path={movie.posterPath} title={movie.title} priority className="w-full" /></div>
               <p className="mt-4 text-center text-[10px] uppercase tracking-[0.22em] text-zinc-500">Framefolio / Film notes</p>
             </div>
             <div className="min-w-0 self-center">

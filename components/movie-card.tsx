@@ -5,14 +5,15 @@ export function MovieCard({ movie, priority = false }: { movie: Card; priority?:
   return (
     <article id={"card-"+movie.slug} className="group min-w-0">
       <a href={`/movie/${movie.slug}`} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-        <div className="archive-poster relative overflow-hidden bg-zinc-900">
+        <div style={{viewTransitionName:"poster-"+movie.id}} className="archive-poster relative overflow-hidden bg-zinc-900">
           <MoviePoster
             path={movie.posterPath}
             title={movie.title}
             priority={priority}
             className="w-full transition duration-500 group-hover:scale-[1.025] group-hover:opacity-90"
           />
-          <span className="poster-credit">{movie.director}{movie.runtime ? " · "+movie.runtime+" min":""}</span>
+          <span className="poster-credit"><strong>{movie.director}{movie.runtime ? " · "+movie.runtime+" min":""}</strong>
+            <small>{movie.genreText}</small><span>{movie.teaser||movie.excerpt}</span></span>
         </div>
         <div className="flex items-start justify-between gap-3 pt-3">
           <div className="min-w-0">
@@ -24,7 +25,8 @@ export function MovieCard({ movie, priority = false }: { movie: Card; priority?:
           </span>
         </div>
       </a>
-      {movie.teaser && <p className="mt-2 line-clamp-3 break-words text-sm leading-6 text-[#625869]">{movie.teaser}</p>}
+      <div className="index-meta">{movie.director} · {movie.runtime||"—"} min<br/>{movie.genreText}</div>
+      {(movie.teaser||movie.excerpt) && <p className="mt-2 line-clamp-3 break-words text-sm leading-6 text-[#625869]">{movie.teaser||movie.excerpt}</p>}
       <a className="archive-read" href={"/movie/"+movie.slug+(movie.hasEssay?"#full-review":"#short-review")}>{movie.hasEssay?"Full review":"Short review"} <span aria-hidden="true">↗</span></a>
     </article>
   );

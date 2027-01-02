@@ -1,5 +1,6 @@
 import {Opening,Marquee} from "@/components/opening";
-import {filmTitles} from "@/lib/movies";
+import {WallTools} from "@/components/wall-tools";
+import {archiveOptions,filmTitles} from "@/lib/movies";
 import {covers} from "@/lib/covers";
 import {HeroReel} from "@/components/hero-reel";
 import { FilmStrip, OrbitDecoration } from "@/components/film-decorations";
@@ -26,21 +27,22 @@ export default async function Home({
   const raw = await searchParams;
   const query = single(raw.q).slice(0, 80);
   const genre = single(raw.genre).slice(0, 40);
+  const extra={decade:single(raw.decade).slice(0,4),region:single(raw.region).slice(0,100),length:single(raw.length).slice(0,10)};
   const rating = single(raw.rating);
   const sort = ["watched", "rating", "release"].includes(single(raw.sort)) ? single(raw.sort) : "watched";
   const page = Math.max(1, Number.parseInt(single(raw.page), 10) || 1);
 
-  const [archive, genres, featured, titles] = await Promise.all([
+  const [archive, genres, featured, titles, options] = await Promise.all([
     listPublishedMovies({
-      query,
+      ...extra,query,
       genre,
       ratingMin: Number.parseInt(rating, 10) || undefined,
       sort: sort as "watched" | "rating" | "release",
       page,
     }),
-    listGenres(), covers(), filmTitles(),
+    listGenres(), covers(), filmTitles(), archiveOptions(),
   ]);
-  const filtered = Boolean(query || genre || rating);
+  const filtered = Boolean(query || genre || rating || Object.values(extra).some(Boolean));
 
   return (
     <div className="archive-home">
@@ -72,12 +74,13 @@ export default async function Home({
         </div>
 
         <div className="mt-9">
-          <FilterForm genres={genres} values={{ query, genre, rating, sort }} />
+          <FilterForm genres={genres} titles={titles} options={options} values={{ ...extra, query, genre, rating, sort }} />
+          <WallTools/>
         </div>
 
         {archive.movies.length ? (
           <>
-            <div key={JSON.stringify([query,genre,rating,sort,page])} className="film-results mt-8 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            <div key={JSON.stringify([query,genre,rating,sort,extra,page])} className="film-results mt-8 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {archive.movies.map((movie, index) => (
                 <MovieCard key={movie.id} movie={movie} priority={index < 6} />
               ))}
@@ -86,7 +89,7 @@ export default async function Home({
             <ArchivePagination
               page={archive.page}
               totalPages={archive.totalPages}
-              params={{ q: query, genre, rating, sort }}
+              params={{ ...extra, q: query, genre, rating, sort }}
             />
           </>
         ) : (

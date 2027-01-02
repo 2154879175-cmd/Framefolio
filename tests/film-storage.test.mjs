@@ -275,3 +275,18 @@ test("legacy chapters and spoiler introductions validate separately",async()=>{
   for(const bad of [{spoiler:"false"},{intro:"x".repeat(361)}])
     assert.equal(typeof parseChapters([{...value,...bad}],true,()=>true),"string");
 });
+test("combined wall filters and random selection only use published films",async()=>{
+ const f=await fixture();
+ try{
+   const {id}=await f.api.createMovieFromSnapshot({...snapshot(),director:"Director A",cast:["Actor B"],countries:["France"],runtime:120});
+   assert.equal(await f.api.surprise(),null);
+   assert.deepEqual((await f.api.archiveOptions()).regions,[]);
+   await f.api.updateMovie(id,review);
+   for(const query of ["actor b","Director A","Test Film","测试"]){
+     assert.equal((await f.api.listPublishedMovies({query,region:"France",length:"medium",decade:"2020"})).total,1);
+   }
+   assert.equal((await f.api.listPublishedMovies({length:"long"})).total,0);
+   assert.deepEqual((await f.api.archiveOptions()).decades,["2020"]);
+   assert.equal((await f.api.surprise()).slug,"test-film");
+ }finally{f.database.close()}
+});
