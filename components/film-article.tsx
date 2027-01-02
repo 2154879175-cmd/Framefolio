@@ -1,3 +1,4 @@
+import {ReadingDesk} from "./reading-desk";
 import {JournalReader} from "./journal-reader";
 import {ArchiveReturn} from "./archive-return";
 import {chapterLabels} from "@/lib/chapters";
@@ -32,7 +33,7 @@ export function FilmArticle({movie}:{movie:Movie}) {
             </div>
             <div className="min-w-0 self-center">
               <p className="journal-eyebrow">电影手记 / Film journal · {movie.releaseDate?.slice(0, 4) || "年份未知 / Year unknown"}</p>
-              <h1 className="mt-5 text-4xl leading-tight sm:text-5xl lg:text-6xl">{movie.title}</h1>
+              <h1 data-tone={movie.genres.some(g=>g.name==="科幻")?"orbit":movie.genres.some(g=>["悬疑","惊悚","恐怖"].includes(g.name))?"focus":"rise"} className="mt-5 text-4xl leading-tight sm:text-5xl lg:text-6xl">{movie.title}</h1>
               {movie.originalTitle !== movie.title && <p className="journal-original mt-3 text-lg italic sm:text-2xl">{movie.originalTitle}</p>}
               <div className="mt-5 flex flex-wrap gap-2">{movie.genres.map(genre => <a key={genre.id} href={`/?genre=${encodeURIComponent(genre.name)}`} className="journal-tag">{genre.name} / {genreLabels[genre.name] ?? genre.name}</a>)}</div>
               <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
@@ -59,17 +60,18 @@ export function FilmArticle({movie}:{movie:Movie}) {
             <ReadingGuide info={info}/>
             <p className="journal-eyebrow mb-4">{info.ai?"AI 辅助撰写 / AI-assisted":"个人撰写 / Personal notes"}</p>
             {movie.shortReview && <section id="short-review" className="journal-short"><h2 className="journal-eyebrow">01 / 短评 / Short review</h2><blockquote className="mt-5 text-2xl leading-[1.8] sm:text-3xl">{movie.shortReview}</blockquote></section>}
-            <FilmStrip tmdbId={movie.tmdbId} title={movie.title} notes={info.frameNotes} stills={movie.stills} />
+            <FilmStrip slug={movie.slug} tmdbId={movie.tmdbId} title={movie.title} notes={info.frameNotes} stills={movie.stills} />
             {movie.overview && <section id="synopsis" className="journal-section"><h2 className="journal-eyebrow">02 / 电影简介 / Synopsis</h2><p className="mt-5 text-lg leading-[1.9]">{movie.overview}</p></section>}
             {info.background && <section id="background" className="journal-section"><h2 className="journal-eyebrow">创作背景 / Behind the film</h2><p className="mt-5 whitespace-pre-line text-lg leading-loose">{info.background}</p></section>}
             <FilmChapters items={info.chapters}/>
             {movie.longReview && <section id="full-review" className="journal-section"><h2 className="journal-eyebrow">03 / 长评 / Full review</h2>
+              <ReadingDesk slug={movie.slug}/>
               {info.reviewIntro?.trim() && <p className="mt-4 text-lg leading-loose">{info.reviewIntro}</p>}
               {movie.containsSpoilers ? <details className="journal-spoilers mt-5"><summary><span>含有剧透 · 点击展开或收起</span><span className="block text-xs tracking-wide">Contains spoilers · Click to expand or collapse</span></summary><div className="journal-review mt-7">{info.illustration && <img className="w-full rounded-xl mb-6" src={cached(info.illustration)} alt={movie.title} loading="lazy"/>}<ReviewText text={movie.longReview} /></div></details> : <div className="journal-review mt-5">{info.illustration && <img className="w-full rounded-xl mb-6" src={cached(info.illustration)} alt={movie.title} loading="lazy"/>}<ReviewText text={movie.longReview} /></div>}
             </section>}
             {info.sources && <section className="journal-section text-sm leading-7 break-words"><h2 className="journal-eyebrow mb-4">参考阅读 / Sources</h2>{info.sources.split("\n").map((line,i)=><p key={i}>{line.split(/(https?:\/\/[^\s，。；）]+)/g).map((part,j)=>j%2?<a className="underline" key={j} href={part} target="_blank" rel="noopener noreferrer">原文 / Source ↗</a>:part)}</p>)}</section>}
             <a href="#contents" className="journal-back mt-8 inline-block text-sm">↑ 返回目录 / Contents</a>
-            <footer className="journal-end mt-14 pt-7"><CinemaSketch /><strong className="end-title">终映 / The End</strong><span aria-hidden="true">✦</span><p className="mt-3 text-xs tracking-wide">散场之后，故事仍在。 / The story stays after the credits.</p><a href="/" className="journal-back mt-5 inline-block text-sm">返回电影墙 / Back to archive</a></footer>
+            <footer className="journal-end mt-14 pt-7"><div className="rolling-credits"><strong>{movie.title}</strong>{movie.director && <p>导演 / Director · {movie.director}</p>}<p>{movie.cast.slice(0,6).join(" · ")}</p></div><CinemaSketch /><strong className="end-title">终映 / The End</strong><span aria-hidden="true">✦</span><p className="mt-3 text-xs tracking-wide">散场之后，故事仍在。 / The story stays after the credits.</p><a href="/" className="journal-back mt-5 inline-block text-sm">返回电影墙 / Back to archive</a></footer>
           </div>
         </article>
       </main>

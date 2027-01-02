@@ -5,13 +5,13 @@ import frames from "@/data/archive/stills.json";
 
 const archiveFrames: Record<string, { path: string; source: string; tmdbPath: string }[]> = frames;
 
-export function FilmStrip({ tmdbId, title, stills, notes=[] }: { notes?:FrameNote[]; tmdbId?: number; title?: string; stills?: string[] }) {
+export function FilmStrip({ slug, tmdbId, title, stills, notes=[] }: { slug?:string; notes?:FrameNote[]; tmdbId?: number; title?: string; stills?: string[] }) {
   const images = tmdbId ? archiveFrames[String(tmdbId)] ?? [] : [archiveFrames["157336"]?.[0], archiveFrames["1949"]?.[0], archiveFrames["489999"]?.[0]].filter(Boolean);
-  const paths = stills?.length ? stills.slice(0, 3) : images.map(image => image.path);
-  if (!paths.length) return null;
+  const paths = stills?.length ? stills.slice(0, 10) : images.map(image => image.path);
+  if (!paths.length && !slug) return null;
   return (
     <figure className="film-strip-figure">
-      {title ? <StillGallery paths={paths} title={title}/> : <div className="film-strip" style={{gridTemplateColumns:"repeat("+paths.length+",minmax(0,1fr))"}}>
+      {title ? <StillGallery paths={paths} title={title} slug={slug} notes={notes} originals={images.map(x=>x.tmdbPath)}/> : <div className="film-strip" style={{gridTemplateColumns:"repeat("+paths.length+",minmax(0,1fr))"}}>
         {paths.map((path, index) => <div className="film-strip-frame" key={path}><FilmFrame key={paths[index] ?? index} src={paths[index]} alt={title ? `${title} · 电影画面 / Film frame ${index + 1}` : "电影画面 / Film frame"} /><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span></div>)}
       </div>}
       <figcaption><span>画面拾遗 / Frames that stay</span><span>TMDB · 35mm inspired</span></figcaption>
@@ -20,7 +20,7 @@ export function FilmStrip({ tmdbId, title, stills, notes=[] }: { notes?:FrameNot
         if(!note || !(note.caption.trim()||note.analysis.trim()))return null;
         const body=<>{note.caption && <strong>{note.caption}</strong>}{note.analysis && <p>{note.analysis}</p>}</>;
         return <div className="frame-note" key={path}>
-          <span>0{i+1}</span>
+          <span>{"0".concat(String(i+1)).slice(-2)}</span>
           {note.spoiler?<details className="journal-spoilers"><summary>解读含剧透 / Frame spoilers</summary>{body}</details>:<div>{body}</div>}
         </div>;
       })}

@@ -35,7 +35,7 @@ function validateUpdate(value: unknown): MovieUpdate | string {
     return "请检查编辑内容 / Invalid editorial fields";
   const valid=(src:unknown)=>typeof src==="string" && src.length<200 && /^(https:\/\/image\.tmdb\.org\/t\/p\/w780|\/film-stills)\/[\w-]+\.(jpg|png|webp)$/.test(src);
   if ((posterPath!==null && (typeof posterPath!=="string" || !/^\/[\w-]+\.(jpg|png|webp)$/.test(posterPath)))
-    || !Array.isArray(stills) || stills.length>3 || !stills.every(valid)
+    || !Array.isArray(stills) || stills.length>10 || !stills.every(valid)
     || (editorial.illustration!=="" && !valid(editorial.illustration))) return "请检查图片地址 / Invalid images";
   const {background,sources,ai,suggested,illustration,question="",guide="",highlights=""}=editorial;
   if (typeof question !== "string" || question.length > 120 ||
@@ -44,7 +44,7 @@ function validateUpdate(value: unknown): MovieUpdate | string {
     return "导读格式或长度有误 / Invalid guide format or length";
   const {reviewIntro="",teaser="",frameNotes=[]}=editorial;
   if(typeof reviewIntro!=="string" || reviewIntro.length>360 || typeof teaser!=="string" || teaser.length>160 ||
-    !Array.isArray(frameNotes) || frameNotes.length>3 || frameNotes.some(n=>!n||!valid(n.path)||
+    !Array.isArray(frameNotes) || frameNotes.length>10 || frameNotes.some(n=>!n||!valid(n.path)||
       typeof n.caption!=="string"||n.caption.length>150||typeof n.analysis!=="string"||n.analysis.length>1000||
       typeof n.spoiler!=="boolean")) return "请检查导语和画面解读 / Invalid intro or frame notes";
   const notes=frameNotes.map(({path,caption,analysis,spoiler})=>({path,caption,analysis,spoiler}));

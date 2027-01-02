@@ -132,7 +132,7 @@ export function EditMovieForm({movie:m}:{movie:StudioMovie}){
       <label>选择位置，再点击图片 / Select slot, then image
         <select value={target} onChange={e=>select(e.target.value)}>
           <option value="poster">海报 / Cover</option>
-          {[0,1,2].map(i=><option key={i} disabled={i>strip.length} value={i}>胶卷 / Frame {i+1}</option>)}
+          {Array.from({length:10},(_,i)=><option key={i} disabled={i>strip.length} value={i}>胶卷 / Frame {i+1}</option>)}
           <option value="article">长评配图 / Illustration</option>
         </select>
       </label>

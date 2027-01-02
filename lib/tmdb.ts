@@ -180,7 +180,7 @@ export async function getTmdbMovieSnapshot(tmdbId: number): Promise<TmdbMovieSna
     runtime: movie.runtime ?? null,
     overview: movie.overview || "",
     posterPath: movie.poster_path || null,
-    stills: selectFilmImages(movie.images?.backdrops),
+    stills: selectFilmImages(movie.images?.backdrops,10),
     director,
     cast,
     genres: movie.genres ?? [],
@@ -189,7 +189,7 @@ export async function getTmdbMovieSnapshot(tmdbId: number): Promise<TmdbMovieSna
 
 export async function getTmdbFilmImages(tmdbId: number): Promise<string[]> {
   const images = await tmdbFetch<{ backdrops?: TmdbBackdrop[] }>(`/movie/${tmdbId}/images`, 1);
-  return selectFilmImages(images.backdrops);
+  return selectFilmImages(images.backdrops,10);
 }
 
 function makeSlug(title: string, tmdbId: number) {
